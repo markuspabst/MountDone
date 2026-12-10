@@ -1,0 +1,25 @@
+{% macro task_row(task, goals, next, overdue=False) -%}
+<div class="task{% if task.done %} done{% endif %}">
+  <form class="inline" method="post" action="/tasks/{{ task.id }}/done">
+    <input type="hidden" name="done" value="{{ 'false' if task.done else 'true' }}" />
+    <input type="hidden" name="next" value="{{ next }}" />
+    <button class="check{% if task.done %} checked{% endif %}" aria-label="{{ 'Mark as not done' if task.done else 'Mark as done' }}"></button>
+  </form>
+  <a class="task-title" href="/tasks/{{ task.id }}?next={{ next | urlencode }}">{{ task.title }}</a>
+  {% if overdue %}<span class="badge overdue">overdue · {{ task.scheduled_date }}</span>{% endif %}
+  {% if task.priority == Priority.HIGH %}<span class="badge high">high</span>{% endif %}
+  {% if task.estimate_minutes %}<span class="badge">{{ task.estimate_minutes }}m</span>{% endif %}
+  {% set goal = goals.get(task.goal_id) %}
+  {% if goal %}<span class="badge row"><span class="dot" style="background: {{ goal.color }}"></span>{{ goal.title }}</span>{% endif %}
+  {% if not task.done %}<a class="btn ghost small" href="/focus/{{ task.id }}">▶ Focus</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro goal_select(goal_list, selected, name='goal_id') -%}
+<select class="select" name="{{ name }}" aria-label="Goal">
+  <option value="">No goal</option>
+  {% for g in goal_list %}
+  <option value="{{ g.id }}"{% if g.id == selected %} selected{% endif %}>{{ g.title }}</option>
+  {% endfor %}
+</select>
+{%- endmacro %}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="{{ user.theme if user else 'system' }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#3b5bdb" />
+    <!-- Swap 4xx/5xx bodies too, so validation and login errors are shown. -->
+    <meta
+      name="htmx-config"
+      content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'
+    />
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/static/icon-192.png" />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
+    <script src="/static/vendor/sortable-1.15.7.min.js" defer></script>
+    <script src="/static/app.js" defer></script>
+    <title>{% block title %}MountDone{% endblock %}</title>
+  </head>
+  <body hx-boost="true">
+    {% block body %}
+    <div class="app">
+      <nav class="sidebar">
+        <div class="brand"><img src="/static/icon.svg" alt="" />MountDone</div>
+        {% for key, label, url, kbd in [
+          ('today', 'Today', '/', ''), ('week', 'Week', '/week', ''), ('focus', 'Focus', '/focus', 'F'),
+          ('goals', 'Goals', '/goals', ''), ('review', 'Review', '/review', ''), ('settings', 'Settings', '/settings', '')] %}
+        <a href="{{ url }}" class="nav-link{% if nav == key %} active{% endif %}">{{ label }}{% if kbd %}<kbd>{{ kbd }}</kbd>{% endif %}</a>
+        {% endfor %}
+        <div class="sidebar-footer">
+          {% if running %}
+          <a class="timer-chip" href="/focus/{{ running.task_id or '' }}">
+            ⏱ <span data-started="{{ running.started_at.isoformat() }}">00:00:00</span>
+            <span class="small" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ running_task.title if running_task }}</span>
+          </a>
+          {% endif %}
+          <a class="btn" href="/tasks/new?next={{ request.url.path | urlencode }}">+ New task <kbd>N</kbd></a>
+          <button class="btn ghost small" type="button" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', metaKey: true}))">Command menu <kbd>⌘K</kbd></button>
+          <span class="small muted">{{ user.username }}</span>
+        </div>
+      </nav>
+      <main>{% block content %}{% endblock %}</main>
+    </div>
+
+    <dialog id="palette" class="palette">
+      <div class="dialog">
+        <input class="palette-input" placeholder="Type a command, goal or task…" aria-label="Command" />
+        <ul class="palette-list" role="listbox"></ul>
+      </div>
+    </dialog>
+    <dialog id="help" class="palette">
+      <div class="dialog">
+        <strong>Keyboard shortcuts</strong>
+        <table>
+          {% for keys, action in [('N', 'New task'), ('F', 'Focus mode'), ('⌘/Ctrl + K', 'Command menu'),
+            ('Space', 'Start / pause timer (Focus)'), ('⌘/Ctrl + Enter', 'Complete task (Focus)'), ('?', 'This help'), ('Esc', 'Close')] %}
+          <tr><td style="padding-right: 24px"><kbd>{{ keys }}</kbd></td><td>{{ action }}</td></tr>
+          {% endfor %}
+        </table>
+        <form method="dialog"><button class="btn">Close</button></form>
+      </div>
+    </dialog>
+    {% endblock %}
+  </body>
+</html>

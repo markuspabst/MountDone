@@ -1,29 +1,26 @@
-# Build the web app, then run the sync server, which also serves the app.
-FROM node:26-alpine AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-COPY packages/shared/package.json packages/shared/
-COPY apps/web/package.json apps/web/
-COPY apps/server/package.json apps/server/
-COPY apps/mcp/package.json apps/mcp/
-RUN npm ci
-COPY . .
-RUN npm run build
+# MountDone server: one Python process serving the web app and the MCP endpoint.
+FROM python:3.14-slim
 
-FROM node:26-alpine
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PATH="/app/.venv/bin:$PATH" \
+    PORT=8787 \
+    DATABASE_PATH=/data/mountdone.db
+
 WORKDIR /app
-ENV NODE_ENV=production PORT=8787 DATABASE_PATH=/data/mountdone.db STATIC_DIR=/app/apps/web/dist
-COPY package.json package-lock.json ./
-COPY packages/shared/package.json packages/shared/
-COPY apps/web/package.json apps/web/
-COPY apps/server/package.json apps/server/
-COPY apps/mcp/package.json apps/mcp/
-RUN npm ci --omit=dev && npm cache clean --force
-COPY packages/shared/src packages/shared/src
-COPY apps/server/src apps/server/src
-COPY --from=build /app/apps/web/dist apps/web/dist
-RUN mkdir -p /data && chown node:node /data
-USER node
+RUN pip install --no-cache-dir uv==0.13.13
+
+# Dependencies first (cached layer), then the app itself.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY mountdone ./mountdone
+RUN uv sync --frozen --no-dev
+
+RUN useradd --system --uid 1000 --create-home mountdone && mkdir /data && chown mountdone /data
+USER mountdone
 VOLUME /data
 EXPOSE 8787
-CMD ["node", "apps/server/src/main.ts"]
+CMD ["python", "-m", "mountdone"]

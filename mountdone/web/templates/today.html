@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, goal_select %}
+{% block title %}Today · MountDone{% endblock %}
+{% block content %}
+{% set tracked_total = report.tracked_today.values() | sum %}
+<h1>Today</h1>
+<p class="subtitle">
+  {{ report.today.strftime('%A, %d %B') }} · {{ report.planned | length }} open ·
+  {{ report.done_today | length }} done · {{ tracked_total | duration }} tracked
+</p>
+
+<form class="row" method="post" action="/tasks">
+  <input class="input" style="flex: 1" name="title" placeholder="Add a task for today and press Enter" aria-label="New task for today" required maxlength="500" />
+  <input type="hidden" name="scheduled_date" value="{{ report.today.isoformat() }}" />
+  <input type="hidden" name="next" value="/" />
+  {{ goal_select(goal_list, None) }}
+  <button class="btn primary">Add</button>
+</form>
+
+{% if report.overdue %}
+<h2>Overdue</h2>
+<div class="stack">{% for t in report.overdue %}{{ task_row(t, goals, '/', overdue=True) }}{% endfor %}</div>
+{% endif %}
+
+<h2>Planned for today</h2>
+<div class="stack">
+  {% for t in report.planned %}{{ task_row(t, goals, '/') }}{% endfor %}
+  {% if not report.planned %}<p class="muted">Nothing planned. Add a task above or pull some in from the <a href="/week">Week planner</a>.</p>{% endif %}
+</div>
+
+{% if report.done_today %}
+<h2>Done today</h2>
+<div class="stack">{% for t in report.done_today %}{{ task_row(t, goals, '/') }}{% endfor %}</div>
+{% endif %}
+
+{% if report.tracked_today %}
+<h2>Goal time today</h2>
+<div class="row">
+  {% for goal_id, seconds in report.tracked_today.items() %}
+  {% set g = goals.get(goal_id) %}
+  <span class="badge row"><span class="dot" style="background: {{ g.color if g else 'var(--muted)' }}"></span>{{ g.title if g else 'No goal' }} · {{ seconds | duration }}</span>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

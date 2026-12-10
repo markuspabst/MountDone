@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Sign in · MountDone{% endblock %}
+{% block body %}
+<div class="login">
+  <div class="card stack login-card">
+    <div class="brand"><img src="/static/icon.svg" alt="" />MountDone</div>
+    {% if error %}<div class="error small" role="alert">{{ error }}</div>{% endif %}
+    <form class="stack" method="post" action="/login">
+      <strong>Sign in</strong>
+      <label class="field">Username<input class="input" name="username" autocomplete="username" required autofocus /></label>
+      <label class="field">Password<input class="input" type="password" name="password" autocomplete="current-password" required /></label>
+      <input type="hidden" name="timezone" value="UTC" />
+      <button class="btn primary">Sign in</button>
+    </form>
+    {% if allow_registration %}
+    <details>
+      <summary class="small muted">Create an account</summary>
+      <form class="stack" method="post" action="/register" style="margin-top: 8px">
+        <label class="field">New username<input class="input" name="username" autocomplete="username" required minlength="3" maxlength="64" /></label>
+        <label class="field">New password<input class="input" type="password" name="password" autocomplete="new-password" required minlength="8" /></label>
+        <input type="hidden" name="timezone" value="UTC" />
+        <button class="btn">Create account</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Goals · MountDone{% endblock %}
+{% block content %}
+<div class="row">
+  <h1>Goals</h1>
+  <span class="spacer"></span>
+  <a class="small" href="/goals{{ '' if show_all else '?all=true' }}">{{ 'Hide done & archived' if show_all else 'Show done & archived' }}</a>
+</div>
+<p class="subtitle">Long-term outcomes. Link tasks and time to them to see effort add up.</p>
+<form class="row" method="post" action="/goals" id="new-goal">
+  <input class="input" style="flex: 1" name="title" placeholder="New goal, e.g. “Launch the customer portal”" aria-label="New goal" required maxlength="500" />
+  <input class="input" type="date" name="target_date" aria-label="Target date" />
+  <button class="btn primary">Add goal</button>
+</form>
+<div class="grid-2" style="margin-top: 16px">
+  {% for s in summaries %}
+  <a href="/goals/{{ s.goal.id }}" class="card stack" style="text-decoration: none; color: inherit">
+    <div class="row">
+      <span class="dot" style="background: {{ s.goal.color }}"></span><strong>{{ s.goal.title }}</strong>
+      <span class="spacer"></span>
+      {% if s.goal.status != GoalStatus.ACTIVE %}<span class="badge">{{ s.goal.status }}</span>{% endif %}
+      {% if s.goal.target_date %}<span class="badge">due {{ s.goal.target_date }}</span>{% endif %}
+    </div>
+    <div class="progress" aria-label="{{ s.progress.percent }}% of tasks done"><div style="width: {{ s.progress.percent }}%; background: {{ s.goal.color }}"></div></div>
+    <div class="row small muted">
+      <span>{{ s.progress.tasks_done }}/{{ s.progress.tasks_total }} tasks{% if s.progress.milestones_total %} · {{ s.progress.milestones_done }}/{{ s.progress.milestones_total }} milestones{% endif %}</span>
+      <span class="spacer"></span>
+      <span>{{ s.week_seconds | duration }} this week · {{ s.total_seconds | duration }} total</span>
+    </div>
+  </a>
+  {% else %}
+  <p class="muted">No goals yet. What do you want to achieve this quarter?</p>
+  {% endfor %}
+</div>
+{% endblock %}

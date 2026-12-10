@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="login">
+  <div class="card stack login-card">
+    <strong>Something went wrong</strong>
+    <p role="alert">{{ message }}</p>
+    <a class="btn" href="javascript:history.back()">Back</a>
+  </div>
+</div>
+{% endblock %}

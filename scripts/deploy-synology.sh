@@ -62,9 +62,8 @@ fi
 log "Uploading source to $SSH_HOST:$NAS_DIR/app"
 # Upload to app.new, then swap, so a failed upload never leaves a half-written app directory.
 COPYFILE_DISABLE=1 tar -C "$REPO_ROOT" -czf - \
-  --exclude='./node_modules' --exclude='*/node_modules' \
-  --exclude='./.git' --exclude='*/dist' --exclude='*/dev-dist' \
-  --exclude='*/test-results' --exclude='*/playwright-report' \
+  --exclude='./.git' --exclude='./.venv' --exclude='__pycache__' \
+  --exclude='.pytest_cache' --exclude='.mypy_cache' --exclude='.ruff_cache' \
   --exclude='*.db' --exclude='*.db-*' --exclude='./.env' --exclude='.DS_Store' \
   . \
   | remote "mkdir -p '$NAS_DIR' && rm -rf '$NAS_DIR/app.new' && mkdir '$NAS_DIR/app.new' \
@@ -83,9 +82,9 @@ remote "test -f '$NAS_DIR/.env' || printf '%s\n' \
 log "Building and starting the container (first build takes a few minutes)"
 remote "cd '$NAS_DIR/app' && $COMPOSE -p $PROJECT --env-file '$NAS_DIR/.env' up -d --build --remove-orphans"
 
-log "Waiting for http://localhost:$PORT/api/health on the NAS"
+log "Waiting for http://localhost:$PORT/health on the NAS"
 for ((i = 1; i <= HEALTH_RETRIES; i++)); do
-  if remote "curl -fsS http://localhost:$PORT/api/health >/dev/null 2>&1"; then
+  if remote "curl -fsS http://localhost:$PORT/health >/dev/null 2>&1"; then
     log "MountDone is up on $SSH_HOST:$PORT"
     # Old image layers from previous builds; only untagged images are removed.
     remote 'docker image prune -f >/dev/null' || echo 'Warning: could not prune old images' >&2

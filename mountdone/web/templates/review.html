@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Weekly review · MountDone{% endblock %}
+{% block content %}
+{% set total = week.tracked.values() | sum %}
+<div class="stack" style="max-width: 900px">
+  <div class="row">
+    <h1>Weekly review</h1>
+    <span class="spacer"></span>
+    <a class="btn" href="/review?start={{ prev_week.isoformat() }}" aria-label="Previous week">←</a>
+    <a class="btn" href="/review">This week</a>
+    <a class="btn" href="/review?start={{ next_week.isoformat() }}" aria-label="Next week">→</a>
+  </div>
+  <p class="subtitle">Week of {{ week.week_start.strftime('%d %B %Y') }} · {{ total | duration }} tracked · {{ week.completed | length }} tasks completed</p>
+
+  <section class="card">
+    <h2 style="margin-top: 0">Where your time went</h2>
+    {% if not rows %}<p class="muted">No time tracked this week. Use Focus mode to track time on tasks.</p>{% endif %}
+    <div class="bars">
+      {% for goal_id, seconds in rows %}
+      {% set g = goals.get(goal_id) %}
+      <div class="bar-row">
+        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ g.title if g else 'No goal' }}</span>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ (100 * seconds / max_seconds) | round(1) }}%; background: {{ g.color if g else '#adb5bd' }}"></div></div>
+        <span class="bar-value">{{ seconds | duration }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if week.stalled %}
+  <section class="card">
+    <h2 style="margin-top: 0">Stalled goals</h2>
+    <p class="muted small">Active goals with no tracked time and no completed tasks this week.</p>
+    <div class="row">{% for g in week.stalled %}<span class="badge row"><span class="dot" style="background: {{ g.color }}"></span>{{ g.title }}</span>{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2 style="margin-top: 0">Completed</h2>
+    {% if not week.completed %}<p class="muted">Nothing completed this week.</p>{% endif %}
+    <ul>{% for t in week.completed %}<li>{{ t.title }}{% if goals.get(t.goal_id) %}<span class="muted small"> · {{ goals[t.goal_id].title }}</span>{% endif %}</li>{% endfor %}</ul>
+  </section>
+
+  <form class="card stack" method="post" action="/review">
+    <h2 style="margin-top: 0">Reflection</h2>
+    <input type="hidden" name="week_start" value="{{ week.week_start.isoformat() }}" />
+    <textarea class="textarea" name="reflection" aria-label="Reflection" placeholder="What moved forward? What got in the way? What will you change next week?">{{ week.review.reflection if week.review else '' }}</textarea>
+    <strong class="small">Focus goals for next week</strong>
+    <div class="row">
+      {% for g in active_goals %}
+      <label class="badge row" style="cursor: pointer"><input type="checkbox" name="focus" value="{{ g.id }}"{% if week.review and g.id in week.review.next_week_focus %} checked{% endif %} /><span class="dot" style="background: {{ g.color }}"></span>{{ g.title }}</label>
+      {% else %}<span class="muted small">No active goals.</span>{% endfor %}
+    </div>
+    <div class="row"><button class="btn primary">Save review</button>{% if request.query_params.get('saved') %}<span class="muted small">Saved</span>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}
