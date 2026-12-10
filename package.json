@@ -1,0 +1,34 @@
+{
+  "name": "mountdone",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "apps/web",
+    "apps/server",
+    "apps/mcp"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @mountdone/web",
+    "dev:server": "npm run dev -w @mountdone/server",
+    "build": "npm run build -w @mountdone/web",
+    "start": "STATIC_DIR=apps/web/dist node apps/server/src/main.ts",
+    "test": "vitest run",
+    "test:e2e": "npm run test:e2e -w @mountdone/web",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p packages/shared --noEmit && tsc -p apps/web --noEmit && tsc -p apps/server --noEmit && tsc -p apps/mcp --noEmit",
+    "mcp": "node apps/mcp/src/main.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

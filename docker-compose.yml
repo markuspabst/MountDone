@@ -1,0 +1,17 @@
+# Values come from the environment or an .env file (see .env.example and scripts/deploy-synology.sh).
+services:
+  mountdone:
+    build: .
+    image: mountdone:latest
+    restart: unless-stopped
+    ports:
+      - '${MOUNTDONE_PORT:-8787}:8787'
+    environment:
+      ALLOW_REGISTRATION: '${ALLOW_REGISTRATION:-true}'
+      # 'true' when a reverse proxy (e.g. DSM) sits in front of this container.
+      TRUST_PROXY: '${TRUST_PROXY:-false}'
+    volumes:
+      - mountdone-data:/data
+
+volumes:
+  mountdone-data:
