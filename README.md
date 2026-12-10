@@ -182,3 +182,7 @@ them over next week", "Write my weekly review from what I completed".
 
 Open the app URL in Chrome/Edge (desktop or Android) and choose _Install_, or in Safari (iOS/macOS) choose
 _Share → Add to Home Screen / Add to Dock_.
+
+## License
+
+[MIT](LICENSE)
