@@ -69,6 +69,7 @@ def today_page(request: Request, planner: CurrentPlanner) -> HTMLResponse:
         planner,
         nav="today",
         report=reports.today_report(planner, snap),
+        calendar=reports.month_calendar(planner, snap),
         goals=snap.goal_by_id(),
         goal_list=snap.goals,
     )

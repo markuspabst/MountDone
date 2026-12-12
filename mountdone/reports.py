@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
@@ -31,6 +32,13 @@ class TodayReport:
 
 
 @dataclass(frozen=True)
+class MonthCalendar:
+    today: date
+    weeks: list[list[date]]
+    open_counts: dict[date, int]
+
+
+@dataclass(frozen=True)
 class WeekReport:
     week_start: date
     days: list[tuple[date, list[Task]]]
@@ -43,6 +51,19 @@ class WeekReport:
     @property
     def week_end(self) -> date:
         return self.week_start + timedelta(days=domain.DAYS_PER_WEEK - 1)
+
+
+def month_calendar(planner: Planner, snap: Snapshot) -> MonthCalendar:
+    """Current month with the number of open tasks scheduled on each shown day."""
+    today = planner.today()
+    weeks = domain.month_grid(today, planner.user.week_start)
+    shown = {d for week in weeks for d in week}
+    counts = Counter(
+        t.scheduled_date
+        for t in snap.tasks
+        if t.status == TaskStatus.TODO and t.scheduled_date in shown
+    )
+    return MonthCalendar(today=today, weeks=weeks, open_counts=dict(counts))
 
 
 def today_report(planner: Planner, snap: Snapshot) -> TodayReport:

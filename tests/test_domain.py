@@ -37,6 +37,17 @@ def test_start_of_week() -> None:
     assert domain.start_of_week(date(2026, 12, 6), WeekStart.MONDAY) == date(2026, 11, 30)
 
 
+def test_month_grid_covers_whole_weeks() -> None:
+    weeks = domain.month_grid(date(2026, 12, 10), WeekStart.MONDAY)
+    assert weeks[0][0] == date(2026, 11, 30)
+    assert weeks[-1][-1] == date(2027, 1, 3)
+    assert all(len(week) == domain.DAYS_PER_WEEK for week in weeks)
+
+    # February 2026 starts on a Sunday and fits exactly into four Sunday-first weeks.
+    february = domain.month_grid(date(2026, 2, 14), WeekStart.SUNDAY)
+    assert (february[0][0], february[-1][-1]) == (date(2026, 2, 1), date(2026, 2, 28))
+
+
 def test_day_range_uses_local_midnight() -> None:
     start, end = domain.day_range(date(2026, 12, 7), date(2026, 12, 7), BERLIN)
     assert start == datetime(2026, 12, 6, 23, 0, tzinfo=UTC)

@@ -30,6 +30,20 @@ def test_today_report(planner: Planner) -> None:
     assert titles(report.overdue) == ["Old"]
 
 
+def test_month_calendar_counts_open_tasks_per_day(planner: Planner) -> None:
+    planner.create_task("a", scheduled_date=TODAY)
+    planner.create_task("b", scheduled_date=TODAY)
+    done = planner.create_task("done", scheduled_date=TODAY + timedelta(days=1))
+    planner.set_done(done, done=True)
+    planner.create_task("next month", scheduled_date=date(2027, 1, 2))
+    planner.create_task("far", scheduled_date=date(2027, 3, 1))
+    planner.create_task("Someday")
+
+    calendar = reports.month_calendar(planner, planner.snapshot())
+    assert calendar.today == TODAY
+    assert calendar.open_counts == {TODAY: 2, date(2027, 1, 2): 1}
+
+
 def test_move_task_between_days_and_before_other_tasks(planner: Planner) -> None:
     a = planner.create_task("a", scheduled_date=TODAY)
     b = planner.create_task("b", scheduled_date=TODAY)

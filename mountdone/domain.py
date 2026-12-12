@@ -186,6 +186,18 @@ def week_days(first: date) -> list[date]:
     return [first + timedelta(days=i) for i in range(DAYS_PER_WEEK)]
 
 
+def month_grid(day: date, week_start: WeekStart) -> list[list[date]]:
+    """Full weeks covering the month of `day`, including leading/trailing days of other months."""
+    first = day.replace(day=1)
+    next_month = (first + timedelta(days=31)).replace(day=1)
+    weeks = []
+    week = start_of_week(first, week_start)
+    while week < next_month:
+        weeks.append(week_days(week))
+        week += timedelta(days=DAYS_PER_WEEK)
+    return weeks
+
+
 def day_range(first: date, last: date, zone: ZoneInfo) -> tuple[datetime, datetime]:
     """Half-open UTC interval covering the local days `first` through `last`."""
     start = datetime.combine(first, datetime.min.time(), zone)

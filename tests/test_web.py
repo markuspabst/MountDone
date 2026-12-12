@@ -76,6 +76,13 @@ def test_settings_link_is_account_row_at_sidebar_bottom(client: TestClient) -> N
     assert "account active" in client.get("/settings").text
 
 
+def test_today_shows_month_calendar(client: TestClient) -> None:
+    register(client)
+    html = client.get("/").text
+    assert 'aria-label="Calendar"' in html
+    assert re.search(r'class="calendar-day today"[^>]*aria-current="date"', html)
+
+
 def test_registration_can_be_disabled(tmp_path: Path) -> None:
     with TestClient(create_app(make_config(tmp_path, allow_registration=False))) as c:
         assert "Create an account" not in c.get("/login").text

@@ -3,6 +3,8 @@
 {% block title %}Today · MountDone{% endblock %}
 {% block content %}
 {% set tracked_total = report.tracked_today.values() | sum %}
+<div class="today-layout">
+<div class="today-main">
 <h1>Today</h1>
 <p class="subtitle">
   {{ report.today.strftime('%A, %d %B') }} · {{ report.planned | length }} open ·
@@ -42,4 +44,22 @@
   {% endfor %}
 </div>
 {% endif %}
+</div>
+
+<aside class="calendar card" aria-label="Calendar">
+  <strong>{{ calendar.today.strftime('%B %Y') }}</strong>
+  <div class="calendar-grid">
+    {% for d in calendar.weeks[0] %}<span class="calendar-weekday">{{ d.strftime('%a')[:2] }}</span>{% endfor %}
+    {% for week in calendar.weeks %}{% for d in week %}
+    {% set count = calendar.open_counts.get(d, 0) %}
+    <a href="/week?start={{ d.isoformat() }}"
+       class="calendar-day{% if d == calendar.today %} today{% endif %}{% if d.month != calendar.today.month %} other-month{% endif %}"
+       title="{{ d.strftime('%A, %d %B') }}{% if count %} · {{ count }} open{% endif %}"
+       {% if d == calendar.today %}aria-current="date"{% endif %}>
+      {{ d.day }}{% if count %}<span class="calendar-count">{{ count }}</span>{% endif %}
+    </a>
+    {% endfor %}{% endfor %}
+  </div>
+</aside>
+</div>
 {% endblock %}
