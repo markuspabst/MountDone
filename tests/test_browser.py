@@ -36,6 +36,21 @@ def test_login_error_is_shown(page: Page, live_server: str) -> None:
     expect(page.get_by_role("alert")).to_have_text("Invalid username or password")
 
 
+def test_account_menu_opens_and_signs_out(page: Page, live_server: str) -> None:
+    sign_up(page, live_server)
+    menu = page.get_by_role("menu")
+    expect(menu).to_be_hidden()
+
+    page.get_by_text("alice", exact=True).click()
+    expect(menu.get_by_role("menuitem", name="Settings")).to_be_visible()
+    page.get_by_role("heading", name="Today", exact=True).click()
+    expect(menu).to_be_hidden()
+
+    page.get_by_text("alice", exact=True).click()
+    menu.get_by_role("menuitem", name="Sign out").click()
+    expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+
+
 def test_focus_flow_with_keyboard(page: Page, live_server: str) -> None:
     sign_up(page, live_server)
     page.goto(f"{live_server}/goals")

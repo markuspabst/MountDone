@@ -110,22 +110,65 @@ a {
   font-size: 13px;
   color: var(--muted);
 }
-.account {
+.account-menu {
+  position: relative;
   margin-top: 8px;
   border-top: 1px solid var(--border);
-  border-radius: 0 0 8px 8px;
+  padding-top: 8px;
+}
+.account {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
-  align-items: center;
-  gap: 8px;
+  cursor: pointer;
+  list-style: none;
 }
-.account-keys {
+.account::-webkit-details-marker {
+  display: none;
+}
+.account-menu.active .account {
+  color: var(--accent);
+  font-weight: 600;
+}
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.account-popup {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
-.account-icon {
-  font-size: 16px;
-  line-height: 1;
+.account-popup form {
+  margin: 0;
+}
+.account-popup button {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 main {
@@ -579,10 +622,16 @@ kbd {
   .sidebar-footer {
     display: none;
   }
-  .account {
+  .account-menu {
     margin-top: 0;
+    padding-top: 0;
     border-top: none;
-    border-radius: 8px;
+  }
+  .account-popup {
+    bottom: auto;
+    top: calc(100% + 4px);
+    right: auto;
+    min-width: 160px;
   }
   main {
     padding: 16px;

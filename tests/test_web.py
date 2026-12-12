@@ -60,15 +60,17 @@ def test_login_flow(client: TestClient) -> None:
     assert "Planned for today" in ok.text
 
 
-def test_settings_link_is_account_row_at_sidebar_bottom(client: TestClient) -> None:
+def test_account_menu_at_sidebar_bottom(client: TestClient) -> None:
     register(client)
     html = client.get("/").text
-    account_link = r'<a href="/settings" class="nav-link account[^"]*"[^>]*>(.*?)</a>'
-    account = re.search(account_link, html, re.S)
-    assert account is not None
-    assert "alice" in account.group(1)
-    assert html.index("sidebar-footer") < account.start() < html.index("</nav>")
-    assert "account active" in client.get("/settings").text
+    menu = re.search(r'<details class="account-menu[^"]*">(.*?)</details>', html, re.S)
+    assert menu is not None
+    assert '<span class="avatar" aria-hidden="true">A</span>' in menu.group(1)
+    assert "alice" in menu.group(1)
+    assert 'href="/settings"' in menu.group(1)
+    assert '<form method="post" action="/logout"' in menu.group(1)
+    assert html.index("sidebar-footer") < menu.start() < html.index("</nav>")
+    assert "account-menu active" in client.get("/settings").text
 
 
 def test_today_day_view_shows_timed_tasks(client: TestClient) -> None:

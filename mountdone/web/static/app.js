@@ -184,6 +184,23 @@
     }
   });
 
+  // --- Account menu: a <details> popup that closes on outside click or Esc ---------------------
+
+  function closeAccountMenu() {
+    document.querySelector('.account-menu[open]')?.removeAttribute('open');
+  }
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.account-menu')) {
+      closeAccountMenu();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeAccountMenu();
+    }
+  });
+
   // --- Per-page setup (runs on load and after every htmx swap) -------------------------------
 
   function setupTimezone(root) {

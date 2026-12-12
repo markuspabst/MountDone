@@ -37,9 +37,15 @@
           <a class="btn" href="/tasks/new?next={{ request.url.path | urlencode }}">+ New task <kbd>N</kbd></a>
           <button class="btn ghost small" type="button" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', metaKey: true}))">Command menu <kbd>⌘K</kbd></button>
         </div>
-        <a href="/settings" class="nav-link account{% if nav == 'settings' %} active{% endif %}" title="Settings" aria-label="Settings" aria-keyshortcuts="S">
-          <span>{{ user.username }}</span><span class="account-keys"><kbd>S</kbd><span class="account-icon" aria-hidden="true">⚙</span></span>
-        </a>
+        <details class="account-menu{% if nav == 'settings' %} active{% endif %}">
+          <summary class="nav-link account" aria-haspopup="menu">
+            <span class="avatar" aria-hidden="true">{{ user.username[:1] | upper }}</span><span class="account-name">{{ user.username }}</span>
+          </summary>
+          <div class="account-popup" role="menu">
+            <a href="/settings" class="nav-link" role="menuitem" aria-keyshortcuts="S">Settings<kbd aria-hidden="true">S</kbd></a>
+            <form method="post" action="/logout"><button class="nav-link" role="menuitem">Sign out</button></form>
+          </div>
+        </details>
       </nav>
       <main>{% block content %}{% endblock %}</main>
     </div>
