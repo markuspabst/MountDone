@@ -12,7 +12,8 @@ fill your plan over MCP.
 - **Week planner**: drag tasks between days and an unscheduled backlog; reorder within a day.
 - **Focus mode**: one task, start/pause timer, complete and move on.
 - **Weekly review**: hours per goal, completed tasks, stalled goals, reflection, focus goals for next week.
-- **Keyboard**: `N` new task, `F` focus, `⌘/Ctrl+K` command menu, `Space` start/pause and
+- **Keyboard**: `N` new task; `T`/`W`/`F`/`G`/`R`/`S` open Today, Week, Focus, Goals, Review,
+  Settings; `⌘/Ctrl+K` command menu, `Space` start/pause and
   `⌘/Ctrl+Enter` complete in focus mode, `?` help.
 - **Accounts**: several users, each with their own data; light/dark/system theme; week start.
 - **Claude (MCP)**: built-in MCP endpoint at `/mcp`, authenticated with per-user agent tokens.
