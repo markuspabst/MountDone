@@ -23,9 +23,9 @@
       <nav class="sidebar">
         <div class="brand"><img src="/static/icon.svg" alt="" />MountDone</div>
         {% for key, label, url, kbd in [
-          ('today', 'Today', '/', ''), ('week', 'Week', '/week', ''), ('focus', 'Focus', '/focus', 'F'),
-          ('goals', 'Goals', '/goals', ''), ('review', 'Review', '/review', '')] %}
-        <a href="{{ url }}" class="nav-link{% if nav == key %} active{% endif %}">{{ label }}{% if kbd %}<kbd>{{ kbd }}</kbd>{% endif %}</a>
+          ('today', 'Today', '/', 'T'), ('week', 'Week', '/week', 'W'), ('focus', 'Focus', '/focus', 'F'),
+          ('goals', 'Goals', '/goals', 'G'), ('review', 'Review', '/review', 'R')] %}
+        <a href="{{ url }}" class="nav-link{% if nav == key %} active{% endif %}" aria-keyshortcuts="{{ kbd }}">{{ label }}<kbd aria-hidden="true">{{ kbd }}</kbd></a>
         {% endfor %}
         <div class="sidebar-footer">
           {% if running %}
@@ -37,8 +37,8 @@
           <a class="btn" href="/tasks/new?next={{ request.url.path | urlencode }}">+ New task <kbd>N</kbd></a>
           <button class="btn ghost small" type="button" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', metaKey: true}))">Command menu <kbd>⌘K</kbd></button>
         </div>
-        <a href="/settings" class="nav-link account{% if nav == 'settings' %} active{% endif %}" title="Settings" aria-label="Settings">
-          <span>{{ user.username }}</span><span class="account-icon" aria-hidden="true">⚙</span>
+        <a href="/settings" class="nav-link account{% if nav == 'settings' %} active{% endif %}" title="Settings" aria-label="Settings" aria-keyshortcuts="S">
+          <span>{{ user.username }}</span><span class="account-keys"><kbd>S</kbd><span class="account-icon" aria-hidden="true">⚙</span></span>
         </a>
       </nav>
       <main>{% block content %}{% endblock %}</main>
@@ -54,7 +54,8 @@
       <div class="dialog">
         <strong>Keyboard shortcuts</strong>
         <table>
-          {% for keys, action in [('N', 'New task'), ('F', 'Focus mode'), ('⌘/Ctrl + K', 'Command menu'),
+          {% for keys, action in [('N', 'New task'), ('T / W / F', 'Today / Week / Focus'),
+            ('G / R / S', 'Goals / Review / Settings'), ('⌘/Ctrl + K', 'Command menu'),
             ('Space', 'Start / pause timer (Focus)'), ('⌘/Ctrl + Enter', 'Complete task (Focus)'), ('?', 'This help'), ('Esc', 'Close')] %}
           <tr><td style="padding-right: 24px"><kbd>{{ keys }}</kbd></td><td>{{ action }}</td></tr>
           {% endfor %}

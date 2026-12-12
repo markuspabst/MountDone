@@ -73,6 +73,21 @@ def test_command_menu_and_new_task_shortcut(page: Page, live_server: str) -> Non
     expect(page.locator('[data-column="backlog"]').get_by_text("From shortcut")).to_be_visible()
 
 
+def test_page_shortcuts(page: Page, live_server: str) -> None:
+    sign_up(page, live_server)
+    shortcuts = {
+        "w": "/week",
+        "g": "/goals",
+        "r": "/review",
+        "s": "/settings",
+        "f": "/focus",
+        "t": "/",
+    }
+    for key, path in shortcuts.items():
+        page.keyboard.press(key)
+        expect(page).to_have_url(f"{live_server}{path}")
+
+
 def test_week_drag_and_drop(page: Page, live_server: str) -> None:
     sign_up(page, live_server)
     add_today_task(page, "Movable")

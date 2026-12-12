@@ -118,6 +118,11 @@ a {
   align-items: center;
   gap: 8px;
 }
+.account-keys {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .account-icon {
   font-size: 16px;
   line-height: 1;

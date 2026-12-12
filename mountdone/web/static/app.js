@@ -138,6 +138,16 @@
 
   // --- Keyboard shortcuts -------------------------------------------------------------------
 
+  // Keep in sync with the menu badges and help dialog in base.html.
+  const PAGE_SHORTCUTS = new Map([
+    ['t', '/'],
+    ['w', '/week'],
+    ['f', '/focus'],
+    ['g', '/goals'],
+    ['r', '/review'],
+    ['s', '/settings'],
+  ]);
+
   document.addEventListener('keydown', (event) => {
     const mod = event.metaKey || event.ctrlKey;
     if (mod && event.key.toLowerCase() === 'k') {
@@ -159,9 +169,9 @@
     if (event.key === 'n' || event.key === 'N') {
       event.preventDefault();
       go(newTaskUrl());
-    } else if (event.key === 'f' || event.key === 'F') {
+    } else if (PAGE_SHORTCUTS.has(event.key.toLowerCase())) {
       event.preventDefault();
-      go('/focus');
+      go(PAGE_SHORTCUTS.get(event.key.toLowerCase()));
     } else if (event.key === '?') {
       document.getElementById('help')?.showModal();
     } else if (event.key === ' ' && document.getElementById('timer-form')) {
