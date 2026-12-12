@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row %}
+{% block title %}{{ goal.title }} · MountDone{% endblock %}
+{% block content %}
+{% set here = '/goals/' ~ goal.id %}
+<div class="stack" style="max-width: 900px">
+  <a class="small" href="/goals">← Goals</a>
+  <form class="stack" method="post" action="/goals/{{ goal.id }}">
+    <div class="row">
+      <input type="color" name="color" value="{{ goal.color }}" aria-label="Goal color" />
+      <input class="input" name="title" value="{{ goal.title }}" style="flex: 1; font-size: 22px; font-weight: 700" aria-label="Goal title" required maxlength="500" />
+    </div>
+    <div class="row">
+      <label class="field">Status
+        <select class="select" name="status">{% for st in GoalStatus %}<option value="{{ st }}"{% if st == goal.status %} selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+      </label>
+      <label class="field">Target date<input class="input" type="date" name="target_date" value="{{ goal.target_date.isoformat() if goal.target_date else '' }}" /></label>
+    </div>
+    <label class="field">Why it matters / definition of done<textarea class="textarea" name="description">{{ goal.description }}</textarea></label>
+    <div class="row"><button class="btn primary">Save goal</button></div>
+  </form>
+
+  <h2>Milestones</h2>
+  <div class="stack">
+    {% for m in milestones %}
+    <div class="task{% if m.done %} done{% endif %}">
+      <form class="inline" method="post" action="/milestones/{{ m.id }}">
+        <input type="hidden" name="done" value="{{ 'false' if m.done else 'true' }}" />
+        <input type="hidden" name="next" value="{{ here }}" />
+        <button class="check{% if m.done %} checked{% endif %}" aria-label="{{ 'Mark milestone open' if m.done else 'Mark milestone reached' }}"></button>
+      </form>
+      <span class="task-title">{{ m.title }}</span>
+      <form class="inline" method="post" action="/milestones/{{ m.id }}">
+        <input type="hidden" name="delete" value="true" /><input type="hidden" name="next" value="{{ here }}" />
+        <button class="btn ghost small" aria-label="Delete milestone">✕</button>
+      </form>
+    </div>
+    {% endfor %}
+    <form class="row" method="post" action="/goals/{{ goal.id }}/milestones">
+      <input class="input" style="flex: 1" name="title" placeholder="Add a milestone, e.g. “First customer onboarded”" aria-label="New milestone" required maxlength="500" />
+      <button class="btn">Add</button>
+    </form>
+  </div>
+
+  <div class="row"><h2>Tasks</h2><span class="spacer"></span><a class="btn" href="/tasks/new?goal={{ goal.id }}&next={{ here | urlencode }}">+ Task for this goal</a></div>
+  <div class="stack">
+    {% for t in open_tasks %}{{ task_row(t, goals, here) }}{% endfor %}
+    {% if not open_tasks %}<p class="muted">No open tasks. What is the next concrete step?</p>{% endif %}
+    {% for t in done_tasks %}{{ task_row(t, goals, here) }}{% endfor %}
+  </div>
+
+  <form method="post" action="/goals/{{ goal.id }}/delete" hx-confirm="Delete goal “{{ goal.title }}”? Its tasks are kept without a goal." style="margin-top: 24px">
+    <button class="btn danger">Delete goal</button>
+  </form>
+</div>
+{% endblock %}

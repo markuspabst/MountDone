@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import goal_select %}
+{% block title %}Today · MountDone{% endblock %}
+
+{% macro task_card(t, overdue=False) -%}
+{% set g = goals.get(t.goal_id) %}
+{% set is_running = running and running.task_id == t.id %}
+{% set tracked = report.tracked_by_task.get(t.id, 0) %}
+<div class="task task-card{% if t.done %} done{% endif %}{% if is_running %} running{% endif %}"
+     {% if not t.done %}draggable="true" data-drag-task="{{ t.id }}"{% endif %}
+     {% if g %}style="--goal: {{ g.color }}"{% endif %}>
+  <a class="task-title" href="/tasks/{{ t.id }}?next=/">{{ t.title }}</a>
+  <div class="task-meta">
+    <form class="inline" method="post" action="/tasks/{{ t.id }}/done">
+      <input type="hidden" name="done" value="{{ 'false' if t.done else 'true' }}" />
+      <input type="hidden" name="next" value="/" />
+      <button class="check{% if t.done %} checked{% endif %}" aria-label="{{ 'Mark as not done' if t.done else 'Mark as done' }}"></button>
+    </form>
+    {% if g %}<span class="pill"><span class="dot" style="background: {{ g.color }}"></span>{{ g.title }}</span>{% endif %}
+    {% if t.scheduled_time %}<span class="badge">{{ t.scheduled_time.strftime('%H:%M') }}</span>{% endif %}
+    {% if overdue %}<span class="badge overdue">overdue · {{ t.scheduled_date }}</span>{% endif %}
+    {% if t.priority == Priority.HIGH %}<span class="badge high">high</span>{% endif %}
+    {% if is_running %}
+    <span class="task-clock" data-started="{{ running.started_at.isoformat() }}">00:00:00</span>
+    <form class="inline" method="post" action="/timer/stop">
+      <input type="hidden" name="next" value="/" />
+      <button class="icon-btn" aria-label="Pause timer">⏸</button>
+    </form>
+    {% else %}
+    {% if tracked %}<span class="task-clock">{{ tracked | duration }}</span>{% endif %}
+    {% if t.estimate_minutes %}<span class="small muted">of {{ t.estimate_minutes }}m</span>{% endif %}
+    {% if not t.done %}
+    <form class="inline" method="post" action="/tasks/{{ t.id }}/timer">
+      <input type="hidden" name="next" value="/" />
+      <button class="icon-btn" aria-label="Start timer">▶</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    <span class="spacer"></span>
+    {% if not t.done %}<a class="btn ghost small" href="/focus/{{ t.id }}">Focus</a>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% block content %}
+{% set tracked_total = report.tracked_today.values() | sum %}
+{% set done_count = report.done_today | length %}
+{% set task_count = report.planned | length + done_count %}
+<header class="today-header">
+  <h1 class="today-title">{{ report.today.strftime('%A') }}, {{ report.today.day }} {{ report.today.strftime('%B') }}</h1>
+  <div class="today-stats">
+    <div><span class="today-hours">{{ tracked_total | duration }}</span> <span class="muted">today</span></div>
+    <div class="today-progress">
+      <div class="progress" aria-label="{{ done_count }} of {{ task_count }} tasks done"><div style="width: {{ (100 * done_count / task_count) | round | int if task_count else 0 }}%"></div></div>
+      <span class="small muted">{{ done_count }} of {{ task_count }} done · {{ report.tracked_week_seconds | duration }} this week</span>
+    </div>
+  </div>
+</header>
+
+<div class="today-layout">
+<div class="today-main">
+<form class="quick-add" method="post" action="/tasks">
+  <input class="input" name="title" placeholder="Add a task for today…" aria-label="New task for today" required maxlength="500" />
+  <input type="hidden" name="scheduled_date" value="{{ report.today.isoformat() }}" />
+  <input type="hidden" name="next" value="/" />
+  {{ goal_select(goal_list, None) }}
+  <button class="btn primary">Add</button>
+</form>
+
+{% if report.overdue %}
+<h2 class="eyebrow">Overdue</h2>
+<div class="stack">{% for t in report.overdue %}{{ task_card(t, overdue=True) }}{% endfor %}</div>
+{% endif %}
+
+<h2 class="eyebrow">Planned for today</h2>
+<div class="stack">
+  {% for t in report.planned %}{{ task_card(t) }}{% endfor %}
+  {% for t in report.done_today %}{{ task_card(t) }}{% endfor %}
+  {% if not task_count %}<p class="muted">Nothing planned. Add a task above or pull some in from the <a href="/week">Week planner</a>.</p>{% endif %}
+</div>
+</div>
+
+{% set first_block = schedule.blocks | map(attribute='start_minute') | min if schedule.blocks else schedule.now_minute %}
+<aside class="dayview" aria-label="Day schedule" title="Drag a task onto a time, or click a free slot to add one">
+  <div class="dayview-scroll" data-scroll-minute="{{ [schedule.now_minute, first_block] | min }}">
+    <div class="dayview-grid" data-day="{{ schedule.day.isoformat() }}">
+      {% for h in schedule.hours %}
+      <div class="dayview-hour">
+        <span class="dayview-label">{{ '%02d:00' % h }}</span>
+        {% for m in ['00', '30'] %}
+        {% set at = '%02d:%s' % (h, m) %}
+        <a class="dayview-slot" data-time="{{ at }}" href="/tasks/new?date={{ schedule.day.isoformat() }}&amp;time={{ at }}&amp;next=/" aria-label="New task at {{ at }}"></a>
+        {% endfor %}
+      </div>
+      {% endfor %}
+      <div class="dayview-events">
+        {% for b in schedule.blocks %}
+        {% set g = goals.get(b.task.goal_id) %}
+        <a class="dayview-block{% if b.task.done %} done{% endif %}" href="/tasks/{{ b.task.id }}?next=/"
+           draggable="true" data-drag-task="{{ b.task.id }}"
+           style="--start: {{ b.start_minute }}; --length: {{ b.end_minute - b.start_minute }}; --lane: {{ b.lane }}; --lanes: {{ b.lanes }};{% if g %} --goal: {{ g.color }};{% endif %}">
+          <span class="dayview-title">{{ b.task.title }}</span>
+          <span class="dayview-time">{{ b.start_minute | minute_of_day }} – {{ b.end_minute | minute_of_day }}</span>
+        </a>
+        {% endfor %}
+        <div class="dayview-now" style="--start: {{ schedule.now_minute }}" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+</aside>
+</div>
+{% endblock %}

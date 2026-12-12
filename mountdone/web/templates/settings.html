@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Settings · MountDone{% endblock %}
+{% block content %}
+<div class="stack" style="max-width: 760px">
+  <h1>Settings</h1>
+
+  <form class="card stack" method="post" action="/settings">
+    <h2 style="margin-top: 0">Preferences</h2>
+    <div class="row">
+      <label class="field">Theme
+        <select class="select" name="theme">{% for value, label in [('system', 'System'), ('light', 'Light'), ('dark', 'Dark')] %}<option value="{{ value }}"{% if user.theme == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+      <label class="field">Week starts on
+        <select class="select" name="week_start">{% for value, label in [(0, 'Monday'), (6, 'Sunday')] %}<option value="{{ value }}"{% if user.week_start == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+      <span class="field">Time zone<span class="input">{{ user.timezone }}</span></span>
+    </div>
+    <input type="hidden" name="timezone" value="{{ user.timezone }}" />
+    <p class="muted small" style="margin: 0">The time zone is taken from your browser when you sign in.</p>
+    <div class="row"><button class="btn primary">Save</button></div>
+  </form>
+
+  <section class="card stack">
+    <h2 style="margin-top: 0">Claude (MCP)</h2>
+    <p class="muted small" style="margin: 0">Agent tokens let Claude Code or Claude Desktop read and edit your goals and tasks. A token cannot change your password or manage tokens.</p>
+    {% if new_token %}
+    <div class="notice stack">
+      <span class="small">Copy now; the token is shown only once. Register it with Claude Code:</span>
+      <code style="overflow-wrap: anywhere; font-size: 12px" id="mcp-command">claude mcp add --transport http mountdone {{ base_url }}/mcp --header "Authorization: Bearer {{ new_token }}"</code>
+      <div class="row"><button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcp-command').textContent)">Copy command</button></div>
+    </div>
+    {% endif %}
+    <form class="row" method="post" action="/tokens">
+      <input class="input" name="name" value="Claude" aria-label="Token name" maxlength="100" required />
+      <button class="btn">Create agent token</button>
+    </form>
+    {% for t in tokens %}
+    <div class="row small">
+      <span>{{ t.name }}</span>
+      <span class="muted">created {{ t.created_at.strftime('%Y-%m-%d') }} · last used {{ t.last_used_at.strftime('%Y-%m-%d %H:%M') ~ ' UTC' if t.last_used_at else 'never' }}</span>
+      <span class="spacer"></span>
+      <form class="inline" method="post" action="/tokens/{{ t.id }}/delete" hx-confirm="Revoke “{{ t.name }}”? Claude loses access immediately."><button class="btn danger small">Revoke</button></form>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card stack">
+    <h2 style="margin-top: 0">Backup</h2>
+    <div class="row">
+      <a class="btn" href="/export" hx-boost="false">Export JSON</a>
+      <form class="row" method="post" action="/import" enctype="multipart/form-data">
+        <input type="file" name="file" accept="application/json,.json" required aria-label="Backup file" />
+        <button class="btn">Import JSON</button>
+      </form>
+    </div>
+    <p class="muted small" style="margin: 0">Import adds the file's goals and tasks to your current data.</p>
+  </section>
+
+  <section class="card stack">
+    <h2 style="margin-top: 0">Account</h2>
+    <div>Signed in as <strong>{{ user.username }}</strong></div>
+    <form method="post" action="/logout"><button class="btn">Sign out</button></form>
+  </section>
+</div>
+{% endblock %}

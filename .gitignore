@@ -1,8 +1,9 @@
-node_modules/
-dist/
-coverage/
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+test-results/
 *.db
 *.db-*
 .env
-playwright-report/
-test-results/

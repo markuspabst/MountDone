@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Focus · MountDone{% endblock %}
+{% block content %}
+<div class="focus">
+  {% if not task %}
+  <div class="focus-title">Nothing to focus on</div>
+  <p class="muted">Plan tasks for today on the <a href="/">Today</a> page or in the <a href="/week">Week planner</a>.</p>
+  {% else %}
+  {% if goal %}<span class="badge row"><span class="dot" style="background: {{ goal.color }}"></span>{{ goal.title }}</span>{% endif %}
+  <div class="focus-title">{{ task.title }}</div>
+  {% if task.notes %}<p class="muted" style="max-width: 640px; white-space: pre-wrap">{{ task.notes }}</p>{% endif %}
+  <div class="clock">{% if is_running %}<span data-started="{{ running.started_at.isoformat() }}">00:00:00</span>{% else %}00:00:00{% endif %}</div>
+  <p class="muted small">Total on this task: {{ total_seconds | duration }}{% if task.estimate_minutes %} of {{ task.estimate_minutes }}m estimated{% endif %}</p>
+  <div class="row">
+    {% if is_running %}
+    <form id="timer-form" method="post" action="/timer/stop"><input type="hidden" name="next" value="/focus/{{ task.id }}" /><button class="btn">❚❚ Pause <kbd>Space</kbd></button></form>
+    {% else %}
+    <form id="timer-form" method="post" action="/tasks/{{ task.id }}/timer"><button class="btn primary">▶ Start <kbd>Space</kbd></button></form>
+    {% endif %}
+    {% if not task.done %}
+    <form id="complete-form" method="post" action="/tasks/{{ task.id }}/done">
+      <input type="hidden" name="done" value="true" />
+      <input type="hidden" name="next" value="/focus" />
+      <button class="btn">✓ Complete <kbd>⌘↵</kbd></button>
+    </form>
+    {% endif %}
+  </div>
+  {% if upcoming %}
+  <p class="muted small">Up next: <a href="/focus/{{ upcoming[0].id }}">{{ upcoming[0].title }}</a>{% if upcoming | length > 1 %} and {{ upcoming | length - 1 }} more{% endif %}</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

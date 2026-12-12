@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Week · MountDone{% endblock %}
+{% block content %}
+{% set here = '/week?start=' ~ week.week_start.isoformat() %}
+<div class="row">
+  <h1>Week</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/week?start={{ prev_week.isoformat() }}" aria-label="Previous week">←</a>
+  <a class="btn" href="/week">This week</a>
+  <a class="btn" href="/week?start={{ next_week.isoformat() }}" aria-label="Next week">→</a>
+</div>
+<p class="subtitle">{{ week.week_start.strftime('%d %b') }} – {{ week.week_end.strftime('%d %b %Y') }} · Drag tasks onto days. Put important work early in the week.</p>
+
+{% macro column(key, title, tasks, highlight) -%}
+<section class="column{% if highlight %} today{% endif %}" aria-label="{{ title }}">
+  <div class="column-header"><span>{{ title }}</span><span class="muted">{{ tasks | rejectattr('done') | list | length }}</span></div>
+  <div class="stack" data-column="{{ key }}" style="min-height: 40px">
+    {% for t in tasks %}
+    {% set g = goals.get(t.goal_id) %}
+    <div class="task card-task{% if t.done %} done{% endif %}" data-task="{{ t.id }}">
+      {% if g %}<span class="dot" style="background: {{ g.color }}" title="{{ g.title }}"></span>{% endif %}
+      <a class="task-title" href="/tasks/{{ t.id }}?next={{ here | urlencode }}">{% if t.scheduled_time %}<span class="muted">{{ t.scheduled_time.strftime('%H:%M') }}</span> {% endif %}{{ t.title }}</a>
+    </div>
+    {% endfor %}
+  </div>
+  <a class="btn ghost small" href="/tasks/new?date={{ '' if key == 'backlog' else key }}&next={{ here | urlencode }}">+ Add</a>
+</section>
+{%- endmacro %}
+
+<div class="week">
+  {{ column('backlog', 'Unscheduled', week.backlog, False) }}
+  {% for day, tasks in week.days %}
+  {{ column(day.isoformat(), day.strftime('%a %d'), tasks, day == today) }}
+  {% endfor %}
+</div>
+{% endblock %}

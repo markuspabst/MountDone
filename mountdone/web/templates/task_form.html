@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import goal_select %}
+{% block title %}{{ 'Edit task' if task else 'New task' }} · MountDone{% endblock %}
+{% block content %}
+<div class="stack" style="max-width: 720px">
+  <a class="small" href="{{ next }}">← Back</a>
+  <h1>{{ 'Edit task' if task else 'New task' }}</h1>
+  <form class="stack card" method="post" action="{{ '/tasks/' ~ task.id if task else '/tasks' }}">
+    <input type="hidden" name="next" value="{{ next }}" />
+    <input class="input" name="title" placeholder="What needs doing?" value="{{ task.title if task else '' }}" required maxlength="500" autofocus aria-label="Title" />
+    <div class="row">
+      <label class="field">Goal{{ goal_select(goal_list, task.goal_id if task else defaults.goal_id) }}</label>
+      <label class="field">Day<input class="input" type="date" name="scheduled_date" value="{{ task.scheduled_date.isoformat() if task and task.scheduled_date else defaults.get('scheduled_date', '') }}" /></label>
+      <label class="field">Time<input class="input" type="time" name="scheduled_time" value="{{ task.scheduled_time.strftime('%H:%M') if task and task.scheduled_time else defaults.get('scheduled_time', '') }}" /></label>
+      <label class="field">Priority
+        <select class="select" name="priority">
+          {% for p in Priority %}<option value="{{ p }}"{% if (task.priority if task else Priority.NORMAL) == p %} selected{% endif %}>{{ p | capitalize }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">Estimate (min)<input class="input" type="number" min="1" max="1440" name="estimate_minutes" style="width: 110px" value="{{ task.estimate_minutes or '' if task else '' }}" /></label>
+    </div>
+    <label class="field">Notes<textarea class="textarea" name="notes">{{ task.notes if task else '' }}</textarea></label>
+    <div class="row"><span class="spacer"></span><a class="btn" href="{{ next }}">Cancel</a><button class="btn primary">Save</button></div>
+  </form>
+  {% if task %}
+  <form method="post" action="/tasks/{{ task.id }}/delete" hx-confirm="Delete “{{ task.title }}”?">
+    <input type="hidden" name="next" value="{{ next }}" />
+    <button class="btn danger">Delete task</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
