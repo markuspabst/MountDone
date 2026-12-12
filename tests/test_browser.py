@@ -88,6 +88,15 @@ def test_page_shortcuts(page: Page, live_server: str) -> None:
         expect(page).to_have_url(f"{live_server}{path}")
 
 
+def test_mobile_menu_bar_does_not_stretch(page: Page, live_server: str) -> None:
+    sign_up(page, live_server)
+    page.set_viewport_size({"width": 420, "height": 900})
+    sidebar = page.locator(".sidebar").bounding_box()
+    assert sidebar is not None
+    # Two wrapped rows of links fit well under this; stretching filled the spare viewport height.
+    assert sidebar["height"] < 150
+
+
 def test_week_drag_and_drop(page: Page, live_server: str) -> None:
     sign_up(page, live_server)
     add_today_task(page, "Movable")
