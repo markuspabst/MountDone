@@ -24,7 +24,7 @@
         <div class="brand"><img src="/static/icon.svg" alt="" />MountDone</div>
         {% for key, label, url, kbd in [
           ('today', 'Today', '/', ''), ('week', 'Week', '/week', ''), ('focus', 'Focus', '/focus', 'F'),
-          ('goals', 'Goals', '/goals', ''), ('review', 'Review', '/review', ''), ('settings', 'Settings', '/settings', '')] %}
+          ('goals', 'Goals', '/goals', ''), ('review', 'Review', '/review', '')] %}
         <a href="{{ url }}" class="nav-link{% if nav == key %} active{% endif %}">{{ label }}{% if kbd %}<kbd>{{ kbd }}</kbd>{% endif %}</a>
         {% endfor %}
         <div class="sidebar-footer">
@@ -36,8 +36,10 @@
           {% endif %}
           <a class="btn" href="/tasks/new?next={{ request.url.path | urlencode }}">+ New task <kbd>N</kbd></a>
           <button class="btn ghost small" type="button" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', metaKey: true}))">Command menu <kbd>⌘K</kbd></button>
-          <span class="small muted">{{ user.username }}</span>
         </div>
+        <a href="/settings" class="nav-link account{% if nav == 'settings' %} active{% endif %}" title="Settings" aria-label="Settings">
+          <span>{{ user.username }}</span><span class="account-icon" aria-hidden="true">⚙</span>
+        </a>
       </nav>
       <main>{% block content %}{% endblock %}</main>
     </div>

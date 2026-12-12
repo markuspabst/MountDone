@@ -110,6 +110,18 @@ a {
   font-size: 13px;
   color: var(--muted);
 }
+.account {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  font-size: 13px;
+  align-items: center;
+  gap: 8px;
+}
+.account-icon {
+  font-size: 16px;
+  line-height: 1;
+}
 
 main {
   padding: 28px 36px;
@@ -472,6 +484,11 @@ kbd {
   .nav-link kbd,
   .sidebar-footer {
     display: none;
+  }
+  .account {
+    margin-top: 0;
+    border-top: none;
+    border-radius: 8px;
   }
   main {
     padding: 16px;

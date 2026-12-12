@@ -65,6 +65,17 @@ def test_login_flow(client: TestClient) -> None:
     assert "Planned for today" in ok.text
 
 
+def test_settings_link_is_account_row_at_sidebar_bottom(client: TestClient) -> None:
+    register(client)
+    html = client.get("/").text
+    account_link = r'<a href="/settings" class="nav-link account[^"]*"[^>]*>(.*?)</a>'
+    account = re.search(account_link, html, re.S)
+    assert account is not None
+    assert "alice" in account.group(1)
+    assert html.index("sidebar-footer") < account.start() < html.index("</nav>")
+    assert "account active" in client.get("/settings").text
+
+
 def test_registration_can_be_disabled(tmp_path: Path) -> None:
     with TestClient(create_app(make_config(tmp_path, allow_registration=False))) as c:
         assert "Create an account" not in c.get("/login").text
