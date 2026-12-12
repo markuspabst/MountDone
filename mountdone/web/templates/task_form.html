@@ -11,6 +11,7 @@
     <div class="row">
       <label class="field">Goal{{ goal_select(goal_list, task.goal_id if task else defaults.goal_id) }}</label>
       <label class="field">Day<input class="input" type="date" name="scheduled_date" value="{{ task.scheduled_date.isoformat() if task and task.scheduled_date else defaults.get('scheduled_date', '') }}" /></label>
+      <label class="field">Time<input class="input" type="time" name="scheduled_time" value="{{ task.scheduled_time.strftime('%H:%M') if task and task.scheduled_time else defaults.get('scheduled_time', '') }}" /></label>
       <label class="field">Priority
         <select class="select" name="priority">
           {% for p in Priority %}<option value="{{ p }}"{% if (task.priority if task else Priority.NORMAL) == p %} selected{% endif %}>{{ p | capitalize }}</option>{% endfor %}

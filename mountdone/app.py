@@ -22,6 +22,8 @@ from mountdone.web.deps import LoginRequiredError
 STATIC_DIR = Path(__file__).parent / "web" / "static"
 MCP_PATH = "/mcp"
 MCP_METHODS = ["GET", "POST", "DELETE"]
+# Task endpoints called by fetch() from drag and drop; they answer errors as JSON.
+DRAG_ENDPOINTS = ("/move", "/schedule")
 
 log = logging.getLogger(__name__)
 
@@ -64,7 +66,7 @@ def create_app(config: Config) -> FastAPI:
 
 
 def _error_page(request: Request, status: int, message: str) -> Response:
-    if request.url.path.startswith("/tasks/") and request.url.path.endswith("/move"):
+    if request.url.path.startswith("/tasks/") and request.url.path.endswith(DRAG_ENDPOINTS):
         return JSONResponse({"error": message}, status_code=status)
     response: HTMLResponse = pages.TEMPLATES.TemplateResponse(
         request, "error.html", {"message": message}, status_code=status

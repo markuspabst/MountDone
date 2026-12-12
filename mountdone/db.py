@@ -104,6 +104,11 @@ MIGRATIONS: tuple[Migration, ...] = (
             DROP TABLE users;
         """,
     ),
+    Migration(
+        version=2,
+        up="ALTER TABLE tasks ADD COLUMN scheduled_time TEXT",
+        down="ALTER TABLE tasks DROP COLUMN scheduled_time",
+    ),
 )
 
 LATEST_VERSION = MIGRATIONS[-1].version

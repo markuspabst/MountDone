@@ -75,7 +75,10 @@ def test_fill_and_read_plan(live_server: str) -> None:
                         ]
                     },
                 ),
-                ("update_task", {"task_id": 1, "scheduled_date": before["today"]}),
+                (
+                    "update_task",
+                    {"task_id": 1, "scheduled_date": before["today"], "scheduled_time": "10:30"},
+                ),
                 ("get_overview", {}),
                 ("list_goals", {}),
                 ("complete_task", {"task_id": 1}),
@@ -87,6 +90,7 @@ def test_fill_and_read_plan(live_server: str) -> None:
     assert [t["title"] for t in tasks["created"]] == ["Write spec", "Someday"]
     assert [t["title"] for t in overview["today_tasks"]] == ["Write spec"]
     assert overview["today_tasks"][0]["goal"] == "Launch portal"
+    assert overview["today_tasks"][0]["scheduled_time"] == "10:30"
     assert goals["goals"][0]["milestones"][0]["title"] == "Beta live"
     assert done["status"] == "done"
     assert [t["title"] for t in week["completed_tasks"]] == ["Write spec"]

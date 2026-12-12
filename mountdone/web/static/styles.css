@@ -472,59 +472,90 @@ kbd {
 
 .today-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 32px;
   align-items: start;
 }
-.calendar {
+.dayview {
   position: sticky;
   top: 28px;
 }
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  margin-top: 10px;
-  text-align: center;
+.dayview-grid {
+  /* Height of one minute; a 30-minute block is 24px tall. */
+  --minute: 0.8px;
+  position: relative;
+  margin-top: 12px;
 }
-.calendar-weekday {
-  font-size: 11px;
-  color: var(--muted);
-  padding-bottom: 4px;
-}
-.calendar-day {
+.dayview-hour {
+  position: relative;
+  height: calc(60 * var(--minute));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 4px 0;
-  border-radius: 6px;
-  color: var(--text);
-  text-decoration: none;
-  font-size: 13px;
-  min-height: 38px;
+  padding-left: 48px;
+  border-top: 1px solid var(--border);
 }
-.calendar-day:hover {
-  background: var(--surface-2);
-}
-.calendar-day.other-month {
+.dayview-label {
+  position: absolute;
+  left: 0;
+  top: -0.7em;
+  padding-right: 6px;
+  background: var(--surface);
+  font-size: 11px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-.calendar-day.today {
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
+.dayview-slot {
+  flex: 1;
 }
-.calendar-count {
-  font-size: 10px;
-  line-height: 1;
-  margin-top: 3px;
-  padding: 2px 5px;
-  border-radius: 999px;
+.dayview-slot + .dayview-slot {
+  border-top: 1px dashed var(--border);
+}
+.dayview-slot:hover,
+.dayview-slot.drop-target {
   background: var(--accent-soft);
-  color: var(--accent);
 }
-.calendar-day.today .calendar-count {
-  background: #fff;
+.dayview-events {
+  position: absolute;
+  inset: 0 2px 0 50px;
+  pointer-events: none;
+}
+.dayview-block {
+  position: absolute;
+  top: calc(var(--start) * var(--minute));
+  height: calc(var(--length) * var(--minute) - 2px);
+  /* Keeps one line of text readable for short tasks. */
+  min-height: 18px;
+  left: calc(var(--lane) / var(--lanes) * 100%);
+  width: calc(100% / var(--lanes) - 2px);
+  overflow: hidden;
+  padding: 1px 6px;
+  border-left: 3px solid var(--goal, var(--accent));
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+.dayview-block.done {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.dayview-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dayview-now {
+  position: absolute;
+  left: -4px;
+  right: 0;
+  top: calc(var(--start) * var(--minute));
+  border-top: 2px solid var(--danger);
+}
+[data-drag-task] {
+  cursor: grab;
 }
 
 @media (max-width: 800px) {
@@ -559,7 +590,7 @@ kbd {
   .today-layout {
     grid-template-columns: 1fr;
   }
-  .calendar {
+  .dayview {
     position: static;
   }
   .bar-row {

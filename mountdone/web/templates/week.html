@@ -19,7 +19,7 @@
     {% set g = goals.get(t.goal_id) %}
     <div class="task card-task{% if t.done %} done{% endif %}" data-task="{{ t.id }}">
       {% if g %}<span class="dot" style="background: {{ g.color }}" title="{{ g.title }}"></span>{% endif %}
-      <a class="task-title" href="/tasks/{{ t.id }}?next={{ here | urlencode }}">{{ t.title }}</a>
+      <a class="task-title" href="/tasks/{{ t.id }}?next={{ here | urlencode }}">{% if t.scheduled_time %}<span class="muted">{{ t.scheduled_time.strftime('%H:%M') }}</span> {% endif %}{{ t.title }}</a>
     </div>
     {% endfor %}
   </div>

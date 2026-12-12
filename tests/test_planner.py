@@ -1,10 +1,11 @@
 """Planner use cases against a real SQLite database (integration)."""
 
-from datetime import date, timedelta
+import sqlite3
+from datetime import date, time, timedelta
 
 import pytest
 
-from mountdone import reports
+from mountdone import db, reports
 from mountdone.domain import NotFoundError, Priority, TaskStatus, ValidationError
 from mountdone.planner import Planner
 from mountdone.repository import Repository
@@ -30,18 +31,53 @@ def test_today_report(planner: Planner) -> None:
     assert titles(report.overdue) == ["Old"]
 
 
-def test_month_calendar_counts_open_tasks_per_day(planner: Planner) -> None:
-    planner.create_task("a", scheduled_date=TODAY)
-    planner.create_task("b", scheduled_date=TODAY)
-    done = planner.create_task("done", scheduled_date=TODAY + timedelta(days=1))
-    planner.set_done(done, done=True)
-    planner.create_task("next month", scheduled_date=date(2027, 1, 2))
-    planner.create_task("far", scheduled_date=date(2027, 3, 1))
-    planner.create_task("Someday")
+def test_task_time_needs_a_day_and_is_cleared_with_it(planner: Planner) -> None:
+    with pytest.raises(ValidationError, match="needs a day"):
+        planner.create_task("No day", scheduled_time=time(9, 0))
+    backlog = planner.create_task("Backlog")
+    with pytest.raises(ValidationError, match="needs a day"):
+        planner.update_task(backlog, scheduled_time=time(9, 0))
 
-    calendar = reports.month_calendar(planner, planner.snapshot())
-    assert calendar.today == TODAY
-    assert calendar.open_counts == {TODAY: 2, date(2027, 1, 2): 1}
+    task = planner.create_task("Call", scheduled_date=TODAY, scheduled_time=time(9, 0))
+    planner.move_task(task, TODAY + timedelta(days=1), None)
+    assert planner.repo.task(task).scheduled_time == time(9, 0)
+    planner.move_task(task, None, None)
+    assert planner.repo.task(task).scheduled_time is None
+
+    planner.update_task(task, scheduled_date=TODAY, scheduled_time=time(14, 30))
+    planner.update_task(task, unschedule=True)
+    assert planner.repo.task(task).scheduled_time is None
+
+
+def test_day_schedule_widens_hours_for_early_and_late_tasks(planner: Planner) -> None:
+    schedule = reports.day_schedule(planner, planner.snapshot())
+    assert schedule.hours == list(
+        range(reports.DAY_VIEW_FIRST_HOUR, reports.DAY_VIEW_LAST_HOUR + 1)
+    )
+    # FIXED_NOW is 09:00 in Berlin.
+    assert schedule.now_minute == 9 * 60
+
+    planner.create_task("Run", scheduled_date=TODAY, scheduled_time=time(6, 15))
+    planner.create_task(
+        "Read", scheduled_date=TODAY, scheduled_time=time(21, 0), estimate_minutes=60
+    )
+    planner.create_task(
+        "Tomorrow", scheduled_date=TODAY + timedelta(days=1), scheduled_time=time(5, 0)
+    )
+    schedule = reports.day_schedule(planner, planner.snapshot())
+    assert (schedule.hours[0], schedule.hours[-1]) == (6, 21)
+    assert [b.task.title for b in schedule.blocks] == ["Run", "Read"]
+
+
+def test_scheduled_time_migration_is_reversible(conn: sqlite3.Connection) -> None:
+    def columns() -> set[str]:
+        return {row["name"] for row in conn.execute("PRAGMA table_info(tasks)")}
+
+    assert "scheduled_time" in columns()
+    db.migrate(conn, 1)
+    assert "scheduled_time" not in columns()
+    db.migrate(conn, db.LATEST_VERSION)
+    assert "scheduled_time" in columns()
 
 
 def test_move_task_between_days_and_before_other_tasks(planner: Planner) -> None:

@@ -6,7 +6,7 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any
 
 from mountdone import db
@@ -31,7 +31,11 @@ def _day(value: str | None) -> date | None:
     return None if value is None else date.fromisoformat(value)
 
 
-def _iso(value: date | datetime | None) -> str | None:
+def _time(value: str | None) -> time | None:
+    return None if value is None else time.fromisoformat(value)
+
+
+def _iso(value: date | datetime | time | None) -> str | None:
     return None if value is None else value.isoformat()
 
 
@@ -69,6 +73,7 @@ def _task(row: sqlite3.Row) -> Task:
         estimate_minutes=row["estimate_minutes"],
         position=row["position"],
         completed_at=_dt(row["completed_at"]),
+        scheduled_time=_time(row["scheduled_time"]),
     )
 
 
@@ -90,6 +95,7 @@ TASK_FIELDS = frozenset(
         "status",
         "priority",
         "scheduled_date",
+        "scheduled_time",
         "estimate_minutes",
         "position",
         "completed_at",
@@ -99,7 +105,7 @@ MILESTONE_FIELDS = frozenset({"title", "done"})
 
 
 def _encode(value: Any) -> Any:
-    if isinstance(value, date | datetime):
+    if isinstance(value, date | datetime | time):
         return value.isoformat()
     if isinstance(value, bool):
         return int(value)
@@ -214,13 +220,14 @@ class Repository:
         goal_id: int | None,
         priority: Priority,
         scheduled_date: date | None,
+        scheduled_time: time | None,
         estimate_minutes: int | None,
         position: float,
     ) -> int:
         cursor = self._conn.execute(
             """INSERT INTO tasks (user_id, goal_id, title, notes, status, priority, scheduled_date,
-                                  estimate_minutes, position)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                  scheduled_time, estimate_minutes, position)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 self._user_id,
                 goal_id,
@@ -229,6 +236,7 @@ class Repository:
                 TaskStatus.TODO,
                 priority,
                 _iso(scheduled_date),
+                _iso(scheduled_time),
                 estimate_minutes,
                 position,
             ),

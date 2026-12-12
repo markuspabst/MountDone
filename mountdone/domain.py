@@ -6,7 +6,7 @@ Timestamps are timezone-aware UTC datetimes. A "day" is a `date` in the user's t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from enum import IntEnum, StrEnum
 from zoneinfo import ZoneInfo
 
@@ -14,6 +14,10 @@ DAYS_PER_WEEK = 7
 SECONDS_PER_HOUR = 3600
 MAX_TITLE_LENGTH = 500
 MAX_TEXT_LENGTH = 20_000
+MINUTES_PER_HOUR = 60
+MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+# Day view length of a timed task without an estimate.
+DEFAULT_BLOCK_MINUTES = 30
 
 
 class GoalStatus(StrEnum):
@@ -103,6 +107,8 @@ class Task:
     estimate_minutes: int | None
     position: float
     completed_at: datetime | None
+    # Local start time on `scheduled_date`; None means "some time that day".
+    scheduled_time: time | None = None
 
     @property
     def done(self) -> bool:
@@ -166,6 +172,17 @@ def parse_day(value: str | None) -> date | None:
         raise ValidationError(f"Invalid date '{value}', expected YYYY-MM-DD") from error
 
 
+def parse_time(value: str | None) -> time | None:
+    """Parses `HH:MM`; empty means no time."""
+    if value is None or value == "":
+        return None
+    try:
+        parsed = time.fromisoformat(value)
+    except ValueError as error:
+        raise ValidationError(f"Invalid time '{value}', expected HH:MM") from error
+    return parsed.replace(second=0, microsecond=0)
+
+
 # --- Dates ----------------------------------------------------------------------------------
 
 
@@ -186,23 +203,66 @@ def week_days(first: date) -> list[date]:
     return [first + timedelta(days=i) for i in range(DAYS_PER_WEEK)]
 
 
-def month_grid(day: date, week_start: WeekStart) -> list[list[date]]:
-    """Full weeks covering the month of `day`, including leading/trailing days of other months."""
-    first = day.replace(day=1)
-    next_month = (first + timedelta(days=31)).replace(day=1)
-    weeks = []
-    week = start_of_week(first, week_start)
-    while week < next_month:
-        weeks.append(week_days(week))
-        week += timedelta(days=DAYS_PER_WEEK)
-    return weeks
-
-
 def day_range(first: date, last: date, zone: ZoneInfo) -> tuple[datetime, datetime]:
     """Half-open UTC interval covering the local days `first` through `last`."""
     start = datetime.combine(first, datetime.min.time(), zone)
     end = datetime.combine(last + timedelta(days=1), datetime.min.time(), zone)
     return start.astimezone(UTC), end.astimezone(UTC)
+
+
+@dataclass(frozen=True)
+class DayBlock:
+    """A timed task placed in the day view; minutes count from local midnight."""
+
+    task: Task
+    start_minute: int
+    end_minute: int
+    lane: int
+    lanes: int
+
+
+def day_blocks(tasks: list[Task]) -> list[DayBlock]:
+    """Places timed tasks side by side where they overlap, like a calendar day view.
+
+    Each group of transitively overlapping tasks shares a lane count, so blocks in a group
+    have equal width:
+
+        09:00 |[A   ][B   ]|   A and B overlap: 2 lanes
+        09:30 |[A   ]      |
+        10:00 |[C         ]|   C overlaps nothing: 1 lane
+    """
+    timed = sorted(
+        (t for t in tasks if t.scheduled_time is not None),
+        key=lambda t: (t.scheduled_time, t.position),
+    )
+    placed: list[tuple[Task, int, int, int]] = []
+    groups: list[list[int]] = []  # indexes into `placed`
+    lane_ends: list[int] = []  # per lane of the current group: end minute of its last block
+    group_end = -1
+    for task in timed:
+        assert task.scheduled_time is not None
+        start = task.scheduled_time.hour * MINUTES_PER_HOUR + task.scheduled_time.minute
+        end = min(start + (task.estimate_minutes or DEFAULT_BLOCK_MINUTES), MINUTES_PER_DAY)
+        if start >= group_end:
+            groups.append([])
+            lane_ends = []
+        lane = next((i for i, lane_end in enumerate(lane_ends) if lane_end <= start), None)
+        if lane is None:
+            lane = len(lane_ends)
+            lane_ends.append(end)
+        else:
+            lane_ends[lane] = end
+        group_end = max(group_end, end)
+        groups[-1].append(len(placed))
+        placed.append((task, start, end, lane))
+
+    blocks: list[DayBlock] = []
+    for group in groups:
+        lanes = max(placed[i][3] for i in group) + 1
+        for i in group:
+            task, start, end, lane = placed[i]
+            blocks.append(DayBlock(task, start, end, lane, lanes))
+    return blocks
 
 
 # --- Stats ----------------------------------------------------------------------------------

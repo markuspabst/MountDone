@@ -141,6 +141,7 @@ def create_task(
     title: OptionalStr,
     goal_id: OptionalStr = "",
     scheduled_date: OptionalStr = "",
+    scheduled_time: OptionalStr = "",
     priority: OptionalStr = Priority.NORMAL,
     estimate_minutes: OptionalStr = "",
     notes: OptionalStr = "",
@@ -151,6 +152,7 @@ def create_task(
             title,
             goal_id=_optional_int(goal_id, "Goal"),
             scheduled_date=domain.parse_day(scheduled_date),
+            scheduled_time=domain.parse_time(scheduled_time),
             priority=Priority(priority),
             estimate_minutes=_optional_int(estimate_minutes, "Estimate"),
             notes=notes,
@@ -165,6 +167,7 @@ def update_task(
     title: OptionalStr,
     goal_id: OptionalStr = "",
     scheduled_date: OptionalStr = "",
+    scheduled_time: OptionalStr = "",
     priority: OptionalStr = Priority.NORMAL,
     estimate_minutes: OptionalStr = "",
     notes: OptionalStr = "",
@@ -172,6 +175,7 @@ def update_task(
 ) -> RedirectResponse:
     goal = _optional_int(goal_id, "Goal")
     day = domain.parse_day(scheduled_date)
+    at = domain.parse_time(scheduled_time)
     estimate = _optional_int(estimate_minutes, "Estimate")
     with planner.repo.transaction():
         planner.update_task(
@@ -183,6 +187,8 @@ def update_task(
             priority=Priority(priority),
             scheduled_date=day,
             unschedule=day is None,
+            scheduled_time=at,
+            clear_time=at is None,
             estimate_minutes=estimate,
             clear_estimate=estimate is None,
         )
@@ -222,6 +228,24 @@ def move_task(
     with planner.repo.transaction():
         planner.move_task(
             task_id, domain.parse_day(scheduled_date), _optional_int(before, "Before")
+        )
+
+
+@router.post("/tasks/{task_id}/schedule", status_code=204)
+def schedule_task(
+    planner: CurrentPlanner,
+    task_id: int,
+    scheduled_date: OptionalStr = "",
+    scheduled_time: OptionalStr = "",
+) -> None:
+    """Called by the day view's drag and drop."""
+    day = domain.parse_day(scheduled_date)
+    with planner.repo.transaction():
+        planner.update_task(
+            task_id,
+            scheduled_date=day,
+            unschedule=day is None,
+            scheduled_time=domain.parse_time(scheduled_time),
         )
 
 

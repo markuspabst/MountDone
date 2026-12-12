@@ -20,6 +20,7 @@ from mountdone.config import Config
 from mountdone.domain import User
 from mountdone.planner import Planner
 from mountdone.repository import Repository
+from mountdone.web import actions
 
 # Thursday 2026-12-10, 09:00 in Berlin.
 FIXED_NOW = datetime(2026, 12, 10, 8, 0, tzinfo=UTC)
@@ -34,6 +35,12 @@ class FakeClock:
 
     def __call__(self) -> datetime:
         return self.now
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limit() -> None:
+    """The login limiter is process-wide; without a reset, sign-ups add up across tests."""
+    actions.login_limiter = actions.RateLimiter(actions.LOGIN_ATTEMPTS_PER_MINUTE, 60)
 
 
 @pytest.fixture

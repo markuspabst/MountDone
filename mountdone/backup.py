@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any
 
 from mountdone import domain
@@ -42,6 +42,7 @@ def export_data(planner: Planner) -> dict[str, Any]:
                 "status": t.status,
                 "priority": t.priority,
                 "scheduled_date": _iso(t.scheduled_date),
+                "scheduled_time": _iso(t.scheduled_time),
                 "estimate_minutes": t.estimate_minutes,
                 "position": t.position,
                 "completed_at": _iso(t.completed_at),
@@ -102,6 +103,8 @@ def _import(planner: Planner, data: dict[str, Any]) -> int:
             t["title"],
             goal_id=goal_ids.get(t["goal_id"]) if t["goal_id"] is not None else None,
             scheduled_date=domain.parse_day(t["scheduled_date"]),
+            # Absent in exports made before tasks had times.
+            scheduled_time=domain.parse_time(t.get("scheduled_time")),
             priority=Priority(t["priority"]),
             estimate_minutes=t["estimate_minutes"],
             notes=t["notes"],
@@ -132,7 +135,7 @@ def _import(planner: Planner, data: dict[str, Any]) -> int:
     return count
 
 
-def _iso(value: date | datetime | None) -> str | None:
+def _iso(value: date | datetime | time | None) -> str | None:
     return None if value is None else value.isoformat()
 
 

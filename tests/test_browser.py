@@ -97,6 +97,18 @@ def test_mobile_menu_bar_does_not_stretch(page: Page, live_server: str) -> None:
     assert sidebar["height"] < 150
 
 
+def test_drag_task_onto_day_view_sets_time(page: Page, live_server: str) -> None:
+    sign_up(page, live_server)
+    add_today_task(page, "Plan sprint")
+    page.locator(".task", has_text="Plan sprint").drag_to(
+        page.locator('.dayview-slot[data-time="10:30"]')
+    )
+    block = page.locator(".dayview-block", has_text="Plan sprint")
+    expect(block).to_contain_text("10:30")
+    block.drag_to(page.locator('.dayview-slot[data-time="14:00"]'))
+    expect(page.locator(".dayview-block", has_text="Plan sprint")).to_contain_text("14:00")
+
+
 def test_week_drag_and_drop(page: Page, live_server: str) -> None:
     sign_up(page, live_server)
     add_today_task(page, "Movable")

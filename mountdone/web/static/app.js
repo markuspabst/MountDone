@@ -218,9 +218,46 @@
     }
   }
 
+  // Day view on Today: drop a task (list row or block) on a half-hour slot to set its time.
+  function setupDayView(root) {
+    for (const task of root.querySelectorAll('[data-drag-task]')) {
+      task.addEventListener('dragstart', (event) => {
+        event.dataTransfer.setData('text/plain', task.dataset.dragTask);
+        event.dataTransfer.effectAllowed = 'move';
+      });
+    }
+    for (const grid of root.querySelectorAll('.dayview-grid')) {
+      for (const slot of grid.querySelectorAll('.dayview-slot')) {
+        slot.addEventListener('dragover', (event) => {
+          event.preventDefault();
+          slot.classList.add('drop-target');
+        });
+        slot.addEventListener('dragleave', () => slot.classList.remove('drop-target'));
+        slot.addEventListener('drop', async (event) => {
+          event.preventDefault();
+          slot.classList.remove('drop-target');
+          const taskId = event.dataTransfer.getData('text/plain');
+          if (!/^\d+$/.test(taskId)) {
+            return;
+          }
+          const body = new URLSearchParams({
+            scheduled_date: grid.dataset.day,
+            scheduled_time: slot.dataset.time,
+          });
+          const response = await fetch(`/tasks/${taskId}/schedule`, { method: 'POST', body });
+          if (!response.ok) {
+            alert((await response.json()).error ?? 'Could not schedule the task');
+          }
+          htmx.ajax('GET', location.pathname + location.search, { target: 'body' });
+        });
+      }
+    }
+  }
+
   htmx.onLoad((root) => {
     tickClocks();
     setupTimezone(root);
     setupWeek(root);
+    setupDayView(root);
   });
 })();

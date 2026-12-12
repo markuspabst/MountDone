@@ -61,6 +61,9 @@ def _task_view(task: Task, goals: dict[int, domain.Goal]) -> dict[str, Any]:
         "status": task.status,
         "priority": task.priority,
         "scheduled_date": _iso(task.scheduled_date),
+        "scheduled_time": None
+        if task.scheduled_time is None
+        else task.scheduled_time.strftime("%H:%M"),
         "goal_id": task.goal_id,
         "goal": goals[task.goal_id].title if task.goal_id in goals else None,
         "estimate_minutes": task.estimate_minutes,
@@ -292,7 +295,8 @@ def _register_write_tools(mcp: MCPServer, planner_for: PlannerFor, day: DayParse
     @mcp.tool(annotations=WRITE)
     def create_tasks(ctx: Context, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         """Create up to 50 tasks. Each: title (required), goal_id, scheduled_date (YYYY-MM-DD;
-        omit for backlog), priority (high|normal|low), estimate_minutes, notes."""
+        omit for backlog), scheduled_time (HH:MM local start; needs scheduled_date),
+        priority (high|normal|low), estimate_minutes (also the length in the day view), notes."""
         if not 0 < len(tasks) <= MAX_TASKS_PER_CALL:
             raise ToolError(f"Pass 1 to {MAX_TASKS_PER_CALL} tasks")
         with planner_for(ctx) as planner:
@@ -303,6 +307,7 @@ def _register_write_tools(mcp: MCPServer, planner_for: PlannerFor, day: DayParse
                         str(item["title"]),
                         goal_id=item.get("goal_id"),
                         scheduled_date=day(item.get("scheduled_date")),
+                        scheduled_time=domain.parse_time(item.get("scheduled_time")),
                         priority=Priority(item.get("priority", Priority.NORMAL)),
                         estimate_minutes=item.get("estimate_minutes"),
                         notes=str(item.get("notes", "")),
@@ -322,9 +327,11 @@ def _register_write_tools(mcp: MCPServer, planner_for: PlannerFor, day: DayParse
         remove_goal: bool = False,  # noqa: FBT001, FBT002
         priority: Priority | None = None,
         scheduled_date: str | None = None,
+        scheduled_time: str | None = None,
         estimate_minutes: int | None = None,
     ) -> dict[str, Any]:
-        """Change a task. scheduled_date plans it; "" moves it to the backlog."""
+        """Change a task. scheduled_date plans it; "" moves it to the backlog (and clears the
+        time). scheduled_time (HH:MM) sets the start time; "" clears it."""
         scheduled = day(scheduled_date)
         with planner_for(ctx) as planner:
             planner.update_task(
@@ -336,6 +343,8 @@ def _register_write_tools(mcp: MCPServer, planner_for: PlannerFor, day: DayParse
                 priority=priority,
                 scheduled_date=scheduled,
                 unschedule=scheduled_date == "",
+                scheduled_time=domain.parse_time(scheduled_time),
+                clear_time=scheduled_time == "",
                 estimate_minutes=estimate_minutes,
             )
             return {"updated_task_id": task_id}

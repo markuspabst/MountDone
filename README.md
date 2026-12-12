@@ -7,7 +7,8 @@ fill your plan over MCP.
 ## Features
 
 - **Goals** with milestones, target date, colour, status; progress and hours per goal.
-- **Today**: tasks planned for today plus overdue, quick add, time tracked per goal.
+- **Today**: tasks planned for today plus overdue, quick add, time tracked per goal; a day view
+  shows tasks with a start time as blocks (length = estimate). Drag a task onto a time to schedule it.
 - **Week planner**: drag tasks between days and an unscheduled backlog; reorder within a day.
 - **Focus mode**: one task, start/pause timer, complete and move on.
 - **Weekly review**: hours per goal, completed tasks, stalled goals, reflection, focus goals for next week.

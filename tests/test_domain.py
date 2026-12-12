@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -37,15 +37,41 @@ def test_start_of_week() -> None:
     assert domain.start_of_week(date(2026, 12, 6), WeekStart.MONDAY) == date(2026, 11, 30)
 
 
-def test_month_grid_covers_whole_weeks() -> None:
-    weeks = domain.month_grid(date(2026, 12, 10), WeekStart.MONDAY)
-    assert weeks[0][0] == date(2026, 11, 30)
-    assert weeks[-1][-1] == date(2027, 1, 3)
-    assert all(len(week) == domain.DAYS_PER_WEEK for week in weeks)
+def test_parse_time() -> None:
+    assert domain.parse_time("09:30") == time(9, 30)
+    assert domain.parse_time("09:30:45") == time(9, 30)
+    assert domain.parse_time("") is None
+    with pytest.raises(ValidationError, match="HH:MM"):
+        domain.parse_time("25:00")
 
-    # February 2026 starts on a Sunday and fits exactly into four Sunday-first weeks.
-    february = domain.month_grid(date(2026, 2, 14), WeekStart.SUNDAY)
-    assert (february[0][0], february[-1][-1]) == (date(2026, 2, 1), date(2026, 2, 28))
+
+def blocks_by_title(tasks: list[Task]) -> dict[str, tuple[int, int, int, int]]:
+    return {
+        b.task.title: (b.start_minute, b.end_minute, b.lane, b.lanes)
+        for b in domain.day_blocks(tasks)
+    }
+
+
+def test_day_blocks_place_overlapping_tasks_side_by_side() -> None:
+    tasks = [
+        task(1, title="A", scheduled_time=time(9, 0), estimate_minutes=60),
+        task(2, title="B", scheduled_time=time(9, 30)),
+        task(3, title="C", scheduled_time=time(10, 0)),
+        task(4, title="D", scheduled_time=time(11, 0)),
+        task(5, title="untimed"),
+    ]
+    assert blocks_by_title(tasks) == {
+        # A and B overlap; C starts when both end, so it gets the full width.
+        "A": (540, 600, 0, 2),
+        "B": (570, 600, 1, 2),
+        "C": (600, 630, 0, 1),
+        "D": (660, 690, 0, 1),
+    }
+
+
+def test_day_blocks_end_at_midnight() -> None:
+    late = task(1, title="late", scheduled_time=time(23, 45), estimate_minutes=60)
+    assert blocks_by_title([late]) == {"late": (1425, 1440, 0, 1)}
 
 
 def test_day_range_uses_local_midnight() -> None:

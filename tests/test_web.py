@@ -26,11 +26,6 @@ def make_config(tmp_path: Path, *, allow_registration: bool = True) -> Config:
     )
 
 
-@pytest.fixture(autouse=True)
-def reset_rate_limit() -> None:
-    actions.login_limiter = actions.RateLimiter(actions.LOGIN_ATTEMPTS_PER_MINUTE, 60)
-
-
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     with TestClient(create_app(make_config(tmp_path))) as test_client:
@@ -76,11 +71,38 @@ def test_settings_link_is_account_row_at_sidebar_bottom(client: TestClient) -> N
     assert "account active" in client.get("/settings").text
 
 
-def test_today_shows_month_calendar(client: TestClient) -> None:
+def test_today_day_view_shows_timed_tasks(client: TestClient) -> None:
     register(client)
+    today = re.search(r'data-day="([0-9-]+)"', client.get("/").text)
+    assert today is not None
+    client.post(
+        "/tasks",
+        data={"title": "Standup", "scheduled_date": today[1], "scheduled_time": "09:30"},
+    )
+    client.post("/tasks", data={"title": "Untimed", "scheduled_date": today[1]})
+
     html = client.get("/").text
-    assert 'aria-label="Calendar"' in html
-    assert re.search(r'class="calendar-day today"[^>]*aria-current="date"', html)
+    blocks = re.findall(r'class="dayview-block[^"]*".*?</a>', html, re.S)
+    assert len(blocks) == 1
+    assert "09:30" in blocks[0] and "Standup" in blocks[0]
+    assert f'href="/tasks/new?date={today[1]}&amp;time=10:00&amp;next=/"' in html
+
+
+def test_schedule_endpoint_sets_time_and_reports_errors_as_json(client: TestClient) -> None:
+    register(client)
+    client.post("/tasks", data={"title": "Backlog task"})
+
+    bad = client.post(
+        "/tasks/1/schedule", data={"scheduled_date": "2026-12-10", "scheduled_time": "9h"}
+    )
+    assert bad.status_code == 400
+    assert "HH:MM" in bad.json()["error"]
+
+    ok = client.post(
+        "/tasks/1/schedule", data={"scheduled_date": "2026-12-10", "scheduled_time": "14:00"}
+    )
+    assert ok.status_code == 204
+    assert 'name="scheduled_time" value="14:00"' in client.get("/tasks/1").text
 
 
 def test_registration_can_be_disabled(tmp_path: Path) -> None:
@@ -193,6 +215,9 @@ def test_export_import_roundtrip(client: TestClient) -> None:
     client.post("/goals", data={"title": "G"})
     client.post("/goals/1/milestones", data={"title": "M"})
     client.post("/tasks", data={"title": "T", "goal_id": "1"})
+    client.post(
+        "/tasks", data={"title": "Timed", "scheduled_date": "2026-12-10", "scheduled_time": "08:15"}
+    )
     exported = client.get("/export")
     assert exported.status_code == 200
     client.post("/logout")
@@ -201,6 +226,7 @@ def test_export_import_roundtrip(client: TestClient) -> None:
     goals = client.get("/goals").text
     assert ">G</strong>" in goals
     assert "1/1 milestones" not in goals and "0/1 milestones" in goals
+    assert 'name="scheduled_time" value="08:15"' in client.get("/tasks/4").text
 
 
 def test_import_rejects_foreign_files(client: TestClient) -> None:

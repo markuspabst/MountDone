@@ -69,7 +69,7 @@ def today_page(request: Request, planner: CurrentPlanner) -> HTMLResponse:
         planner,
         nav="today",
         report=reports.today_report(planner, snap),
-        calendar=reports.month_calendar(planner, snap),
+        schedule=reports.day_schedule(planner, snap),
         goals=snap.goal_by_id(),
         goal_list=snap.goals,
     )
@@ -129,6 +129,7 @@ def new_task_page(
     request: Request,
     planner: CurrentPlanner,
     date_: str | None = Query(None, alias="date"),
+    time_: str | None = Query(None, alias="time"),
     goal: int | None = None,
     next: str = "/",
 ) -> HTMLResponse:
@@ -138,7 +139,7 @@ def new_task_page(
         planner,
         task=None,
         goal_list=planner.repo.goals(),
-        defaults={"scheduled_date": date_ or "", "goal_id": goal},
+        defaults={"scheduled_date": date_ or "", "scheduled_time": time_ or "", "goal_id": goal},
         next=safe_next(next),
     )
 

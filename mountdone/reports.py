@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
@@ -10,6 +9,9 @@ from mountdone import domain
 from mountdone.domain import Goal, GoalProgress, GoalStatus, Task, TaskStatus, WeeklyReview
 from mountdone.planner import Planner, Snapshot
 
+# Hours always shown in the day view (inclusive).
+DAY_VIEW_FIRST_HOUR = 7
+DAY_VIEW_LAST_HOUR = 19
 # Open-ended span for all-time totals.
 ALL_TIME = (datetime.min.replace(tzinfo=UTC), datetime.max.replace(tzinfo=UTC))
 
@@ -32,10 +34,11 @@ class TodayReport:
 
 
 @dataclass(frozen=True)
-class MonthCalendar:
-    today: date
-    weeks: list[list[date]]
-    open_counts: dict[date, int]
+class DaySchedule:
+    day: date
+    hours: list[int]
+    blocks: list[domain.DayBlock]
+    now_minute: int
 
 
 @dataclass(frozen=True)
@@ -53,17 +56,23 @@ class WeekReport:
         return self.week_start + timedelta(days=domain.DAYS_PER_WEEK - 1)
 
 
-def month_calendar(planner: Planner, snap: Snapshot) -> MonthCalendar:
-    """Current month with the number of open tasks scheduled on each shown day."""
+def day_schedule(planner: Planner, snap: Snapshot) -> DaySchedule:
+    """Today's timed tasks laid out over working hours, widened to fit early or late tasks."""
     today = planner.today()
-    weeks = domain.month_grid(today, planner.user.week_start)
-    shown = {d for week in weeks for d in week}
-    counts = Counter(
-        t.scheduled_date
-        for t in snap.tasks
-        if t.status == TaskStatus.TODO and t.scheduled_date in shown
+    blocks = domain.day_blocks([t for t in snap.tasks if t.scheduled_date == today])
+    first_hour = min(
+        [DAY_VIEW_FIRST_HOUR] + [b.start_minute // domain.MINUTES_PER_HOUR for b in blocks]
     )
-    return MonthCalendar(today=today, weeks=weeks, open_counts=dict(counts))
+    last_hour = max(
+        [DAY_VIEW_LAST_HOUR] + [(b.end_minute - 1) // domain.MINUTES_PER_HOUR for b in blocks]
+    )
+    now = planner.now().astimezone(planner.user.zone)
+    return DaySchedule(
+        day=today,
+        hours=list(range(first_hour, last_hour + 1)),
+        blocks=blocks,
+        now_minute=now.hour * domain.MINUTES_PER_HOUR + now.minute,
+    )
 
 
 def today_report(planner: Planner, snap: Snapshot) -> TodayReport:

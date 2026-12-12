@@ -26,7 +26,7 @@
 
 <h2>Planned for today</h2>
 <div class="stack">
-  {% for t in report.planned %}{{ task_row(t, goals, '/') }}{% endfor %}
+  {% for t in report.planned %}{{ task_row(t, goals, '/', draggable=True) }}{% endfor %}
   {% if not report.planned %}<p class="muted">Nothing planned. Add a task above or pull some in from the <a href="/week">Week planner</a>.</p>{% endif %}
 </div>
 
@@ -46,19 +46,34 @@
 {% endif %}
 </div>
 
-<aside class="calendar card" aria-label="Calendar">
-  <strong>{{ calendar.today.strftime('%B %Y') }}</strong>
-  <div class="calendar-grid">
-    {% for d in calendar.weeks[0] %}<span class="calendar-weekday">{{ d.strftime('%a')[:2] }}</span>{% endfor %}
-    {% for week in calendar.weeks %}{% for d in week %}
-    {% set count = calendar.open_counts.get(d, 0) %}
-    <a href="/week?start={{ d.isoformat() }}"
-       class="calendar-day{% if d == calendar.today %} today{% endif %}{% if d.month != calendar.today.month %} other-month{% endif %}"
-       title="{{ d.strftime('%A, %d %B') }}{% if count %} · {{ count }} open{% endif %}"
-       {% if d == calendar.today %}aria-current="date"{% endif %}>
-      {{ d.day }}{% if count %}<span class="calendar-count">{{ count }}</span>{% endif %}
-    </a>
-    {% endfor %}{% endfor %}
+{% set first_minute = schedule.hours[0] * 60 %}
+{% set day_minutes = schedule.hours | length * 60 %}
+<aside class="dayview card" aria-label="Day schedule">
+  <strong>{{ schedule.day.strftime('%A, %d %B') }}</strong>
+  <p class="small muted">Drag a task onto a time, or click a free slot to add one.</p>
+  <div class="dayview-grid" data-day="{{ schedule.day.isoformat() }}">
+    {% for h in schedule.hours %}
+    <div class="dayview-hour">
+      <span class="dayview-label">{{ '%02d:00' % h }}</span>
+      {% for m in ['00', '30'] %}
+      {% set at = '%02d:%s' % (h, m) %}
+      <a class="dayview-slot" data-time="{{ at }}" href="/tasks/new?date={{ schedule.day.isoformat() }}&amp;time={{ at }}&amp;next=/" aria-label="New task at {{ at }}"></a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="dayview-events">
+      {% for b in schedule.blocks %}
+      {% set g = goals.get(b.task.goal_id) %}
+      <a class="dayview-block{% if b.task.done %} done{% endif %}" href="/tasks/{{ b.task.id }}?next=/"
+         draggable="true" data-drag-task="{{ b.task.id }}"
+         style="--start: {{ b.start_minute - first_minute }}; --length: {{ b.end_minute - b.start_minute }}; --lane: {{ b.lane }}; --lanes: {{ b.lanes }};{% if g %} --goal: {{ g.color }};{% endif %}">
+        <span class="dayview-time">{{ b.task.scheduled_time.strftime('%H:%M') }}</span> {{ b.task.title }}
+      </a>
+      {% endfor %}
+      {% if first_minute <= schedule.now_minute < first_minute + day_minutes %}
+      <div class="dayview-now" style="--start: {{ schedule.now_minute - first_minute }}" aria-hidden="true"></div>
+      {% endif %}
+    </div>
   </div>
 </aside>
 </div>
