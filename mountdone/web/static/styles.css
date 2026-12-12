@@ -8,6 +8,8 @@
   --accent: #3b5bdb;
   --accent-soft: #e7ecff;
   --danger: #c92a2a;
+  /* Current time and running timer. */
+  --now: #e8a317;
   --success: #2b8a3e;
   --radius: 10px;
   --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 6%);
@@ -33,6 +35,7 @@
   --accent: #748ffc;
   --accent-soft: #252c47;
   --danger: #ff6b6b;
+  --now: #f2b33d;
   --success: #51cf66;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 30%);
   color-scheme: dark;
@@ -470,45 +473,157 @@ kbd {
   text-decoration: none;
 }
 
+/* --- Today ------------------------------------------------------------------------------ */
+
+.today-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.today-title {
+  flex: 1;
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.today-stats {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+.today-hours {
+  font-size: 26px;
+  font-weight: 600;
+}
+.today-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+}
 .today-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.8fr);
   gap: 32px;
   align-items: start;
 }
+.eyebrow {
+  margin: 24px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.quick-add {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+.quick-add .input {
+  flex: 1;
+  border: none;
+  background: transparent;
+}
+.task-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  border-left: 4px solid var(--goal, var(--border));
+  border-radius: var(--radius);
+}
+.task-card .task-title {
+  font-size: 16px;
+}
+.task-card.running {
+  border-color: var(--now);
+  border-left-color: var(--goal, var(--now));
+  box-shadow: 0 0 0 1px var(--now);
+}
+.task-card.done {
+  opacity: 0.55;
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.task-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.icon-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Day view: the whole day in a scroll box, hour rows split into two clickable half-hour slots. */
 .dayview {
   position: sticky;
   top: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.dayview-scroll {
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
 }
 .dayview-grid {
-  /* Height of one minute; a 30-minute block is 24px tall. */
-  --minute: 0.8px;
+  /* Height of one minute: 80px per hour. */
+  --minute: calc(4px / 3);
   position: relative;
-  margin-top: 12px;
 }
 .dayview-hour {
   position: relative;
   height: calc(60 * var(--minute));
   display: flex;
   flex-direction: column;
-  padding-left: 48px;
+  margin-left: 64px;
+  border-left: 1px solid var(--border);
   border-top: 1px solid var(--border);
 }
 .dayview-label {
   position: absolute;
-  left: 0;
+  left: -64px;
+  width: 56px;
   top: -0.7em;
-  padding-right: 6px;
-  background: var(--surface);
-  font-size: 11px;
+  text-align: right;
+  font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.dayview-hour:first-child .dayview-label {
+  top: 2px;
+}
 .dayview-slot {
   flex: 1;
-}
-.dayview-slot + .dayview-slot {
-  border-top: 1px dashed var(--border);
 }
 .dayview-slot:hover,
 .dayview-slot.drop-target {
@@ -516,35 +631,51 @@ kbd {
 }
 .dayview-events {
   position: absolute;
-  inset: 0 2px 0 50px;
+  inset: 0 4px 0 66px;
   pointer-events: none;
 }
 .dayview-block {
+  --tint: var(--goal, var(--accent));
   position: absolute;
   top: calc(var(--start) * var(--minute));
-  height: calc(var(--length) * var(--minute) - 2px);
-  /* Keeps one line of text readable for short tasks. */
-  min-height: 18px;
+  height: calc(var(--length) * var(--minute) - 3px);
+  /* Keeps the title readable for short tasks. */
+  min-height: 20px;
   left: calc(var(--lane) / var(--lanes) * 100%);
-  width: calc(100% / var(--lanes) - 2px);
+  width: calc(100% / var(--lanes) - 3px);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  padding: 1px 6px;
-  border-left: 3px solid var(--goal, var(--accent));
-  border-radius: 4px;
-  background: var(--accent-soft);
+  padding: 3px 8px;
+  border-left: 3px solid var(--tint);
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tint) 26%, transparent) 0 6px,
+    color-mix(in srgb, var(--tint) 14%, transparent) 6px 12px
+  );
   color: var(--text);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   text-decoration: none;
   pointer-events: auto;
   cursor: grab;
 }
 .dayview-block.done {
   opacity: 0.5;
+}
+.dayview-block.done .dayview-title {
   text-decoration: line-through;
+}
+.dayview-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dayview-time {
   color: var(--muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .dayview-now {
@@ -552,7 +683,18 @@ kbd {
   left: -4px;
   right: 0;
   top: calc(var(--start) * var(--minute));
-  border-top: 2px solid var(--danger);
+  border-top: 2px solid var(--now);
+  pointer-events: none;
+}
+.dayview-now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--now);
 }
 [data-drag-task] {
   cursor: grab;
@@ -593,6 +735,10 @@ kbd {
   .dayview {
     position: static;
   }
+  .today-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
   .bar-row {
     grid-template-columns: 110px 1fr 60px;
   }
@@ -625,6 +771,7 @@ kbd {
   --accent: #748ffc;
   --accent-soft: #252c47;
   --danger: #ff6b6b;
+  --now: #f2b33d;
   --success: #51cf66;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 30%);
   color-scheme: dark;

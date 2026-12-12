@@ -18,7 +18,7 @@ def sign_up(page: Page, live_server: str, username: str = "alice") -> None:
     page.get_by_label("New username").fill(username)
     page.get_by_label("New password").fill(PASSWORD)
     page.get_by_role("button", name="Create account").click()
-    expect(page.get_by_role("heading", name="Today", exact=True)).to_be_visible()
+    expect(page.get_by_role("complementary", name="Day schedule")).to_be_visible()
 
 
 def add_today_task(page: Page, title: str, goal: str = "No goal") -> None:

@@ -84,8 +84,20 @@ def test_today_day_view_shows_timed_tasks(client: TestClient) -> None:
     html = client.get("/").text
     blocks = re.findall(r'class="dayview-block[^"]*".*?</a>', html, re.S)
     assert len(blocks) == 1
-    assert "09:30" in blocks[0] and "Standup" in blocks[0]
+    assert "09:30 \u2013 10:00" in blocks[0] and "Standup" in blocks[0]
     assert f'href="/tasks/new?date={today[1]}&amp;time=10:00&amp;next=/"' in html
+
+
+def test_timer_started_from_today_returns_to_today(client: TestClient) -> None:
+    register(client)
+    today = re.search(r'data-day="([0-9-]+)"', client.get("/").text)
+    assert today is not None
+    client.post("/tasks", data={"title": "Spec", "scheduled_date": today[1]})
+    response = client.post("/tasks/1/timer", data={"next": "/"}, follow_redirects=False)
+    assert response.headers["location"] == "/"
+    assert 'aria-label="Pause timer"' in client.get("/").text
+    without_next = client.post("/tasks/1/timer", follow_redirects=False)
+    assert without_next.headers["location"] == "/focus/1"
 
 
 def test_schedule_endpoint_sets_time_and_reports_errors_as_json(client: TestClient) -> None:

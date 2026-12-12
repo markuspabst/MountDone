@@ -15,7 +15,8 @@ SECONDS_PER_HOUR = 3600
 MAX_TITLE_LENGTH = 500
 MAX_TEXT_LENGTH = 20_000
 MINUTES_PER_HOUR = 60
-MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+HOURS_PER_DAY = 24
+MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR
 # Day view length of a timed task without an estimate.
 DEFAULT_BLOCK_MINUTES = 30
 
@@ -292,6 +293,17 @@ def tracked_seconds_by_goal(
     return totals
 
 
+def tracked_seconds_by_task(
+    entries: list[TimeEntry], span: tuple[datetime, datetime], now: datetime
+) -> dict[int, float]:
+    totals: dict[int, float] = {}
+    for entry in entries:
+        if entry.task_id is None:
+            continue
+        totals[entry.task_id] = totals.get(entry.task_id, 0.0) + overlap_seconds(entry, *span, now)
+    return totals
+
+
 def goal_progress(goal_id: int, tasks: list[Task], milestones: list[Milestone]) -> GoalProgress:
     goal_tasks = [t for t in tasks if t.goal_id == goal_id]
     goal_milestones = [m for m in milestones if m.goal_id == goal_id]
@@ -331,6 +343,12 @@ def format_duration(seconds: float) -> str:
     minutes = int(seconds // 60)
     hours, minutes = divmod(minutes, 60)
     return f"{hours}h {minutes:02d}m" if hours else f"{minutes}m"
+
+
+def format_minute_of_day(minute: int) -> str:
+    """`570` -> `09:30`; `1440` -> `24:00` for blocks ending at midnight."""
+    hours, minutes = divmod(minute, MINUTES_PER_HOUR)
+    return f"{hours:02d}:{minutes:02d}"
 
 
 def hours(seconds: float) -> float:

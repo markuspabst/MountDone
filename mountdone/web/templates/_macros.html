@@ -1,5 +1,5 @@
-{% macro task_row(task, goals, next, overdue=False, draggable=False) -%}
-<div class="task{% if task.done %} done{% endif %}"{% if draggable %} draggable="true" data-drag-task="{{ task.id }}"{% endif %}>
+{% macro task_row(task, goals, next, overdue=False) -%}
+<div class="task{% if task.done %} done{% endif %}">
   <form class="inline" method="post" action="/tasks/{{ task.id }}/done">
     <input type="hidden" name="done" value="{{ 'false' if task.done else 'true' }}" />
     <input type="hidden" name="next" value="{{ next }}" />

@@ -9,9 +9,6 @@ from mountdone import domain
 from mountdone.domain import Goal, GoalProgress, GoalStatus, Task, TaskStatus, WeeklyReview
 from mountdone.planner import Planner, Snapshot
 
-# Hours always shown in the day view (inclusive).
-DAY_VIEW_FIRST_HOUR = 7
-DAY_VIEW_LAST_HOUR = 19
 # Open-ended span for all-time totals.
 ALL_TIME = (datetime.min.replace(tzinfo=UTC), datetime.max.replace(tzinfo=UTC))
 
@@ -31,6 +28,8 @@ class TodayReport:
     planned: list[Task]
     done_today: list[Task]
     tracked_today: dict[int | None, float]
+    tracked_week_seconds: float
+    tracked_by_task: dict[int, float]
 
 
 @dataclass(frozen=True)
@@ -57,19 +56,13 @@ class WeekReport:
 
 
 def day_schedule(planner: Planner, snap: Snapshot) -> DaySchedule:
-    """Today's timed tasks laid out over working hours, widened to fit early or late tasks."""
+    """Today's timed tasks laid out over the whole day."""
     today = planner.today()
     blocks = domain.day_blocks([t for t in snap.tasks if t.scheduled_date == today])
-    first_hour = min(
-        [DAY_VIEW_FIRST_HOUR] + [b.start_minute // domain.MINUTES_PER_HOUR for b in blocks]
-    )
-    last_hour = max(
-        [DAY_VIEW_LAST_HOUR] + [(b.end_minute - 1) // domain.MINUTES_PER_HOUR for b in blocks]
-    )
     now = planner.now().astimezone(planner.user.zone)
     return DaySchedule(
         day=today,
-        hours=list(range(first_hour, last_hour + 1)),
+        hours=list(range(domain.HOURS_PER_DAY)),
         blocks=blocks,
         now_minute=now.hour * domain.MINUTES_PER_HOUR + now.minute,
     )
@@ -78,6 +71,9 @@ def day_schedule(planner: Planner, snap: Snapshot) -> DaySchedule:
 def today_report(planner: Planner, snap: Snapshot) -> TodayReport:
     today = planner.today()
     zone = planner.user.zone
+    now = planner.now()
+    week_start = planner.week_start()
+    week_span = domain.day_range(week_start, week_start + timedelta(days=6), zone)
     open_tasks = [t for t in snap.tasks if t.status == TaskStatus.TODO]
     return TodayReport(
         today=today,
@@ -91,8 +87,10 @@ def today_report(planner: Planner, snap: Snapshot) -> TodayReport:
             if t.completed_at is not None and t.completed_at.astimezone(zone).date() == today
         ],
         tracked_today=domain.tracked_seconds_by_goal(
-            snap.entries, snap.tasks, domain.day_range(today, today, zone), planner.now()
+            snap.entries, snap.tasks, domain.day_range(today, today, zone), now
         ),
+        tracked_week_seconds=sum(domain.overlap_seconds(e, *week_span, now) for e in snap.entries),
+        tracked_by_task=domain.tracked_seconds_by_task(snap.entries, ALL_TIME, now),
     )
 
 

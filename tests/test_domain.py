@@ -69,6 +69,11 @@ def test_day_blocks_place_overlapping_tasks_side_by_side() -> None:
     }
 
 
+def test_format_minute_of_day() -> None:
+    assert domain.format_minute_of_day(570) == "09:30"
+    assert domain.format_minute_of_day(domain.MINUTES_PER_DAY) == "24:00"
+
+
 def test_day_blocks_end_at_midnight() -> None:
     late = task(1, title="late", scheduled_time=time(23, 45), estimate_minutes=60)
     assert blocks_by_title([late]) == {"late": (1425, 1440, 0, 1)}

@@ -49,24 +49,27 @@ def test_task_time_needs_a_day_and_is_cleared_with_it(planner: Planner) -> None:
     assert planner.repo.task(task).scheduled_time is None
 
 
-def test_day_schedule_widens_hours_for_early_and_late_tasks(planner: Planner) -> None:
-    schedule = reports.day_schedule(planner, planner.snapshot())
-    assert schedule.hours == list(
-        range(reports.DAY_VIEW_FIRST_HOUR, reports.DAY_VIEW_LAST_HOUR + 1)
-    )
-    # FIXED_NOW is 09:00 in Berlin.
-    assert schedule.now_minute == 9 * 60
-
+def test_day_schedule_covers_the_whole_day(planner: Planner) -> None:
     planner.create_task("Run", scheduled_date=TODAY, scheduled_time=time(6, 15))
-    planner.create_task(
-        "Read", scheduled_date=TODAY, scheduled_time=time(21, 0), estimate_minutes=60
-    )
     planner.create_task(
         "Tomorrow", scheduled_date=TODAY + timedelta(days=1), scheduled_time=time(5, 0)
     )
     schedule = reports.day_schedule(planner, planner.snapshot())
-    assert (schedule.hours[0], schedule.hours[-1]) == (6, 21)
-    assert [b.task.title for b in schedule.blocks] == ["Run", "Read"]
+    assert schedule.hours == list(range(24))
+    # FIXED_NOW is 09:00 in Berlin.
+    assert schedule.now_minute == 9 * 60
+    assert [b.task.title for b in schedule.blocks] == ["Run"]
+
+
+def test_today_report_tracks_time_per_task_and_week(planner: Planner, clock: FakeClock) -> None:
+    task = planner.create_task("Spec", scheduled_date=TODAY)
+    planner.start_timer(task)
+    clock.now += timedelta(minutes=25)
+    planner.stop_timer()
+
+    report = reports.today_report(planner, planner.snapshot())
+    assert report.tracked_by_task == {task: 25 * 60}
+    assert report.tracked_week_seconds == 25 * 60
 
 
 def test_scheduled_time_migration_is_reversible(conn: sqlite3.Connection) -> None:

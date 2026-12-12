@@ -20,6 +20,7 @@ from mountdone.web.deps import SESSION_COOKIE, Conn, CurrentPlanner, get_config,
 
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
 TEMPLATES.env.filters["duration"] = domain.format_duration
+TEMPLATES.env.filters["minute_of_day"] = domain.format_minute_of_day
 TEMPLATES.env.globals.update(GoalStatus=GoalStatus, Priority=Priority, TaskStatus=TaskStatus)
 
 router = APIRouter()

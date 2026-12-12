@@ -250,10 +250,11 @@ def schedule_task(
 
 
 @router.post("/tasks/{task_id}/timer")
-def start_timer(planner: CurrentPlanner, task_id: int) -> RedirectResponse:
+def start_timer(planner: CurrentPlanner, task_id: int, next: OptionalStr = "") -> RedirectResponse:
+    """Opens Focus for the task unless the form asks to return elsewhere (e.g. Today)."""
     with planner.repo.transaction():
         planner.start_timer(task_id)
-    return back(f"/focus/{task_id}")
+    return back(next or f"/focus/{task_id}")
 
 
 @router.post("/timer/stop")

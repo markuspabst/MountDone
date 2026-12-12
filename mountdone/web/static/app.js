@@ -4,6 +4,7 @@
   'use strict';
 
   const CLOCK_TICK_MS = 1000;
+  const MINUTES_PER_HOUR = 60;
   const PALETTE_MAX_RESULTS = 12;
   const PAGES = [
     { label: 'New task', hint: 'N', url: () => newTaskUrl() },
@@ -225,6 +226,12 @@
         event.dataTransfer.setData('text/plain', task.dataset.dragTask);
         event.dataTransfer.effectAllowed = 'move';
       });
+    }
+    for (const scroller of root.querySelectorAll('.dayview-scroll')) {
+      // Show an hour of context above the current time or the first task, whichever is earlier.
+      const hour = scroller.querySelector('.dayview-hour');
+      const pxPerMinute = hour.offsetHeight / MINUTES_PER_HOUR;
+      scroller.scrollTop = (Number(scroller.dataset.scrollMinute) - MINUTES_PER_HOUR) * pxPerMinute;
     }
     for (const grid of root.querySelectorAll('.dayview-grid')) {
       for (const slot of grid.querySelectorAll('.dayview-slot')) {
